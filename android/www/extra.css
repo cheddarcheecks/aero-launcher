@@ -1,0 +1,134 @@
+#boot.out { opacity: 0; pointer-events: none; }
+#boot .bootlogo { width: 420px; max-width: 40vw; position: relative; }
+.b5 { position: absolute; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+.b5-glow { position: absolute; width: 1200px; height: 600px; background: radial-gradient(closest-side, rgba(80,140,255,.35), transparent); animation: b5glow 3.4s ease both; }
+.b5 .bootlogo { animation: b5logo 3.4s ease both; }
+.b5-press { position: absolute; bottom: 14%; color: #fff; opacity: 0; font: 700 18px 'Nunito', sans-serif; letter-spacing: .1em; animation: b5press 3.4s ease both; }
+.b4 { position: absolute; inset: 0; background: radial-gradient(1400px 900px at 30% 0%, var(--a), var(--b)); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.b4-w { position: absolute; inset: 0; width: 100%; height: 100%; }
+.b4-w path { fill: none; stroke: rgba(255,255,255,.5); stroke-width: 8; filter: blur(3px); stroke-dasharray: 2600; stroke-dashoffset: 2600; animation: b4w 2.2s ease-out forwards; }
+.b4 .bootlogo { opacity: 0; animation: b4logo 3.2s ease .5s both; }
+.bsw { position: absolute; inset: 0; background: #e60012; display: flex; align-items: center; justify-content: center; animation: bswbg 2.2s ease both; }
+.bsw-logo { animation: bswpop .9s cubic-bezier(.3,1.6,.5,1) .35s both; }
+.bsw .bootlogo { filter: brightness(0) invert(1); }
+.bxo { position: absolute; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.bxo-orb { position: absolute; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, var(--lacc, #3ad13a) 35%, transparent 70%); animation: bxo 3.4s ease both; }
+.bxo .bootlogo { opacity: 0; animation: bxologo 3.4s ease both; }
+.b3-w { position: absolute; inset: 0; width: 100%; height: 100%; }
+.b3-w path { fill: none; stroke: rgba(255,255,255,.55); stroke-width: 4; filter: blur(2px); stroke-dasharray: 2400; stroke-dashoffset: 2400; animation: b4w 2.6s ease-out forwards; }
+.b3-w path + path { animation-delay: .3s; stroke-width: 14; stroke: rgba(255,255,255,.18); }
+.b3 .bootlogo { opacity: 0; animation: b3logo 4s ease .6s both; }
+.b360 { position: absolute; inset: 0; background: radial-gradient(900px 600px at 50% 50%, #fff, #c9c9c9); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.b360-r { position: absolute; width: 300px; height: 300px; border-radius: 50%; border: 18px solid var(--lacc, #2fa82f); border-right-color: transparent; border-bottom-color: transparent; animation: b360 2.2s cubic-bezier(.4,0,.2,1) both; opacity: .9; }
+.b360-r.r2 { width: 420px; height: 420px; border-width: 10px; animation-delay: .15s; opacity: .5; }
+.b360-r.r3 { width: 560px; height: 560px; border-width: 5px; animation-delay: .3s; opacity: .3; }
+.b360 .bootlogo { opacity: 0; animation: bxologo 3.4s ease .4s both; }
+.bwi { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; font-family: 'Nunito', sans-serif; color: #5f676d; }
+.boot-wii.dark .bwi { background: #1f2225; color: #c8cdd1; }
+.bwi .bootlogo { width: 300px; }
+.bwi p { font-size: 26px; font-weight: 700; text-align: center; line-height: 1.5; margin: 0; }
+.bwi-press { font-size: 24px; font-weight: 800; color: #33b8ec; opacity: 0; transition: opacity .4s; }
+#boot.ready .bwi-press { opacity: 1; animation: bwiblink 1.3s ease-in-out infinite; }
+.boot-shelf.dark .bsh { background: radial-gradient(1000px 700px at 50% 30%, #3a332c, #120f0c); }
+.bsh .bootlogo { animation: bshdrop .9s cubic-bezier(.3,1.5,.5,1) .2s both; }
+.bsh-plank { position: absolute; top: 62%; left: 30%; right: 30%; height: 26px; border-radius: 3px; background: linear-gradient(180deg, #b98a55, #8a5f32); box-shadow: 0 10px 20px rgba(0,0,0,.35); }
+.bwh { position: absolute; inset: 0; background: #0b0418; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; overflow: hidden; }
+.bwh-rays { position: absolute; width: 2400px; height: 2400px; background: repeating-conic-gradient(rgba(255,61,127,.18) 0 8deg, transparent 8deg 16deg); animation: bwhrays 6s linear infinite; }
+.bwh .bootlogo { animation: bswpop .7s cubic-bezier(.3,1.6,.5,1) .2s both; }
+.bwh-ins { position: relative; color: #ffb02e; font: 40px 'Bebas', Impact, sans-serif; letter-spacing: .2em; animation: bwiblink .8s steps(2) infinite; }
+.bmn { position: absolute; inset: 0; background: #0b0c0f; display: flex; align-items: center; justify-content: center; }
+.boot-minimal:not(.dark) .bmn { background: #f4f4f4; }
+.bmn .bootlogo { animation: b5logo 1.8s ease both; width: 300px; }
+.bcn { position: absolute; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; }
+.bcn-bar { position: absolute; left: 0; right: 0; height: 50%; background: #000; z-index: 2; animation: bcnbar 1.4s cubic-bezier(.7,0,.3,1) .9s both; }
+.bcn-bar.t { top: 0; }
+.bcn-bar.b { bottom: 0; animation-name: bcnbar2; }
+.bcn .bootlogo { animation: b5logo 2.6s ease .5s both; }
+.bae { position: absolute; inset: 0; background: radial-gradient(1000px 700px at 50% 40%, #6a5bd6, #241a5a); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.bae-ring { position: absolute; width: 200px; height: 200px; border-radius: 50%; border: 3px solid rgba(255,255,255,.6); animation: baering 1.8s ease-out both; }
+.bae .bootlogo { animation: bswpop .8s cubic-bezier(.3,1.5,.5,1) .15s both; }
+@keyframes lheroZoom { from { transform: scale(1.06); } to { transform: scale(1); } }
+@keyframes lheroIn { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes p4wave { from { transform: translateX(-60px) translateY(10px); } to { transform: translateX(60px) translateY(-14px); } }
+@keyframes swpulse { 0%, 100% { outline-color: var(--cy); } 50% { outline-color: #7beaff; } }
+@keyframes b5glow { 0% { opacity: 0; transform: scale(.6); } 40% { opacity: 1; } 100% { opacity: .6; transform: scale(1.1); } }
+@keyframes b5logo { 0% { opacity: 0; filter: blur(12px); transform: scale(.94); } 35% { opacity: 1; filter: blur(0); transform: scale(1); } 100% { opacity: 1; } }
+@keyframes b5press { 0%, 60% { opacity: 0; } 100% { opacity: .7; } }
+@keyframes b4w { to { stroke-dashoffset: 0; opacity: .2; } }
+@keyframes b4logo { 0% { opacity: 0; transform: scale(1.06); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: 1; } }
+@keyframes bswpop { 0% { transform: scale(.2) rotate(-12deg); opacity: 0; } 60% { transform: scale(1.1) rotate(3deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes bswbg { 0%, 80% { filter: none; } 100% { filter: brightness(1.05); } }
+@keyframes bxo { 0% { transform: scale(0); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 55% { transform: scale(14); opacity: .6; } 100% { transform: scale(30); opacity: 0; } }
+@keyframes bxologo { 0%, 40% { opacity: 0; transform: scale(.9); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 1; } }
+@keyframes b3logo { 0% { opacity: 0; letter-spacing: 0; filter: blur(6px); } 35% { opacity: 1; filter: blur(0); } 100% { opacity: 1; } }
+@keyframes b360 { 0% { transform: rotate(-200deg) scale(.3); opacity: 0; } 60% { opacity: .9; } 100% { transform: rotate(160deg) scale(1.6); opacity: 0; } }
+@keyframes bwiblink { 50% { opacity: .35; } }
+@keyframes whpop { from { transform: rotateY(40deg) scale(.9); opacity: .3; } to { transform: rotateY(12deg); opacity: 1; } }
+@keyframes bshdrop { from { transform: translateY(-300px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes bwhrays { to { transform: rotate(360deg); } }
+@keyframes bgri { from { opacity: 0; transform: scale(.8); } }
+@keyframes bcnbar { to { transform: translateY(-100%); } }
+@keyframes bcnbar2 { to { transform: translateY(100%); } }
+@keyframes baering { from { transform: scale(.2); opacity: 1; } to { transform: scale(8); opacity: 0; } }
+#boot { position: fixed; inset: 0; z-index: 9999; }
+#boot .bootlogo { width: 62vw; max-width: 420px; }
+#boot .bootlogo.dk { filter: invert(1) hue-rotate(180deg) saturate(1.4); }
+.bwi p { font-size: 17px; padding: 0 30px; }
+/* phone stats bar */
+#pstats { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50; display: flex; gap: 8px; padding: 6px 10px; border-radius: 999px; background: rgba(10,12,16,.78); color: #fff; font-size: 12px; backdrop-filter: blur(8px); white-space: nowrap; }
+#pstats span { display: flex; align-items: baseline; gap: 4px; } #pstats i { font-style: normal; opacity: .65; font-size: 11px; }
+#pstats.hot { background: rgba(160,40,20,.85); }
+/* settings bits */
+.stpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.stp { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; border: 0; background: rgba(127,127,127,.15); color: inherit; font-weight: 800; font-size: 13px; text-align: left; }
+.stp i { display: block; width: 100%; height: 52px; border-radius: 8px; background: linear-gradient(160deg, var(--a), var(--b)); box-shadow: inset 0 0 0 1px rgba(127,127,127,.3); }
+.stp.on { box-shadow: 0 0 0 3px #2aa7e0; }
+.gchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.blrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; } .blrow > span { font-weight: 800; margin-right: 4px; }
+.pill.on { background: #2aa7e0; color: #fff; }
+.rndp { display: flex; gap: 14px; align-items: center; margin: 10px 0; } .rndp b { display: block; font-size: 20px; } .rndc { width: 96px; height: 136px; border-radius: 10px; background: rgba(127,127,127,.3) center / cover; flex: none; }
+.gsteps { padding-left: 20px; line-height: 1.5; } .gsteps li { margin-bottom: 8px; }
+/* ===== home screen styles ===== */
+body[class*="S-"]:not(.S-aero) #bg .bgl { opacity: 0 !important; }
+body.S-ps5 #bg { background: radial-gradient(120% 80% at 70% 20%, #1f3a7a, #0a1430 55%, #04060c); }
+body.S-ps4 #bg { background: radial-gradient(130% 90% at 30% 0%, #0d4fb8, #03205f); }
+body.S-ps4 #bg::before, body.S-ps3 #bg::before { content: ''; position: absolute; left: -10%; right: -10%; top: 46%; height: 90px; border-radius: 50%; border-top: 6px solid rgba(255,255,255,.22); filter: blur(3px); animation: pwave 9s ease-in-out infinite alternate; }
+@keyframes pwave { from { transform: translateX(-30px) rotate(-2deg); } to { transform: translateX(30px) rotate(2deg); } }
+body.S-ps3 #bg { background: linear-gradient(170deg, #d77fb3, #3e1030 75%); }
+body.S-switch #bg { background: #ebebeb; } body.S-switch.dark #bg { background: #2d2d2d; }
+body.S-xone #bg { background: radial-gradient(120% 90% at 60% 20%, #2a3b4f, #10161f 55%, #05070a); }
+body.S-x360 #bg { background: radial-gradient(120% 90% at 45% 20%, #fdfdfd, #d7d7d7 55%, #a5a5a5); } body.S-x360.dark #bg { background: radial-gradient(120% 90% at 45% 20%, #4a4a4a, #111); }
+body.S-wii #bg { background: repeating-linear-gradient(0deg, #fff 0 3px, #f3f5f6 3px 6px); } body.S-wii.dark #bg { background: #1f2225; }
+body.S-shelf #bg { background: radial-gradient(120% 80% at 50% 0%, #f6efe4, #b59d7c); }
+body.S-wheel #bg { background: radial-gradient(circle at 30% 50%, #3b1a6b, #0b0418); }
+body.S-minimal #bg { background: #0b0c0f; } body.S-grid #bg { background: #101216; } body.S-cinema #bg { background: linear-gradient(160deg, #2a1410, #05060a 60%); }
+body[class*="S-"]:not(.S-aero) #bg::after { display: none; }
+/* PS5 / PS4 / Xbox / originals: icon-style rounded tiles */
+body.S-ps5 .box, body.S-ps4 .box, body.S-xone .box, body.S-minimal .box, body.S-cinema .box, body.S-grid .box { border-radius: 14px; overflow: hidden; }
+body.S-ps5 .box .hdr, body.S-xone .box .hdr, body.S-minimal .box .hdr, body.S-cinema .box .hdr { display: none; }
+body.S-ps5 .box.sel, body.S-ps5 .box.f:focus { box-shadow: 0 0 0 4px #fff, 0 14px 30px rgba(0,0,0,.55) !important; }
+body.S-ps4 .box.sel, body.S-ps4 .box.f:focus { box-shadow: 0 0 0 3px rgba(255,255,255,.9) !important; }
+body.S-ps4 .box .hdr { background: rgba(10,40,110,.85) !important; }
+body.S-xone .box.sel, body.S-xone .box.f:focus, body.S-xone .gcard.f:focus .case { box-shadow: 0 0 0 5px #107c10, 0 14px 30px rgba(0,0,0,.6) !important; }
+body.S-switch .box, body.S-switch .gcard .case { border-radius: 0; }
+body.S-switch .box .hdr { display: none; }
+body.S-switch .box.sel, body.S-switch .box.f:focus, body.S-switch .gcard.f:focus .case { outline: 5px solid #00c3e3; outline-offset: 3px; box-shadow: none !important; animation: swp 1.4s ease-in-out infinite; }
+@keyframes swp { 50% { outline-color: #7beaff; } }
+body.S-switch #caption b { color: #00a6c8; }
+body.S-x360 .box { border-radius: 0; } body.S-x360 .box .hdr { background: #109010 !important; }
+body.S-x360 .box.sel, body.S-x360 .box.f:focus { box-shadow: 0 0 0 4px #fff, 0 10px 24px rgba(0,0,0,.35) !important; }
+body.S-wii .box, body.S-wii .gcard .case { border-radius: 22px; border: 4px solid #c9cdd1; }
+body.S-wii .box .hdr { display: none; }
+body.S-wii .box.sel, body.S-wii .box.f:focus, body.S-wii .gcard.f:focus .case { border-color: #33b8ec; box-shadow: 0 0 22px rgba(51,184,236,.6) !important; }
+body.S-ps3 .box.sel, body.S-ps3 .box.f:focus { box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 0 30px rgba(255,255,255,.55) !important; }
+body.S-shelf #shelf { border-bottom: 20px solid #8a5f32; box-shadow: 0 14px 20px -10px rgba(0,0,0,.4); }
+body.S-shelf .box.sel, body.S-shelf .box.f:focus { transform: translateY(-14px) scale(1.06); box-shadow: 0 0 0 4px #fff, 0 20px 30px rgba(0,0,0,.4) !important; }
+body.S-wheel .box.sel, body.S-wheel .box.f:focus { box-shadow: 0 0 0 4px #ff3d7f, 0 0 30px rgba(255,80,140,.6) !important; }
+body.S-wheel #caption b { font-family: 'Bebas', Impact, sans-serif; letter-spacing: .04em; color: #ffb02e; }
+body.S-grid .box.sel, body.S-grid .box.f:focus, body.S-grid .gcard.f:focus .case { box-shadow: 0 0 0 4px #3d8bff !important; }
+body.S-switch .tab.on, body.S-wii .tab.on { background: #33b8ec; color: #fff; }
+body.S-x360 .tab.on { background: #109010; color: #fff; }
+body.S-xone .tab.on { background: #107c10; color: #fff; }
+body.light.S-switch #logo, body.light.S-x360 #logo, body.light.S-wii #logo, body.light.S-shelf #logo { filter: invert(1) hue-rotate(180deg) saturate(1.4); }
+.paichat { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow: auto; margin: 8px 0; }
+.paim { padding: 8px 12px; border-radius: 12px; font-size: 14px; max-width: 88%; } .paim.user { align-self: flex-end; background: #2aa7e0; color: #fff; } .paim.assistant { background: rgba(127,127,127,.18); }

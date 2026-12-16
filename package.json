@@ -1,0 +1,13 @@
+{
+  "name": "aero-launcher",
+  "version": "2.0.0",
+  "description": "Aero Launcher: a console-style game launcher for Steam, Xbox app and emulated games",
+  "main": "src/main.js",
+  "keywords": [],
+  "author": "cheddarcheecks",
+  "license": "MIT",
+  "productName": "Aero Launcher",
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

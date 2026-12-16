@@ -1,0 +1,7 @@
+const { contextBridge, ipcRenderer } = require('electron');
+const call = (ch) => (...a) => ipcRenderer.invoke(ch, ...a);
+contextBridge.exposeInMainWorld('api', {
+  getState: call('get-state'), rescan: call('rescan'), saveConfig: call('save-config'), setGame: call('set-game'),
+  getCover: call('get-cover'), launch: call('launch'), pick: call('pick'), fileUrl: call('file-url'),
+  showInFolder: call('show-in-folder'), win: call('win'), spotify: call('spotify'), loginItem: call('login-item'), listDir: call('list-dir'), desktopShortcut: call('desktop-shortcut'), tools: call('tools'), extras: call('extras'), onVisible: (cb) => ipcRenderer.on('app-visible', (_, v) => cb(v)), onPlayed: (cb) => ipcRenderer.on('played', (_, d) => cb(d)), onRemote: (cb) => ipcRenderer.on('remote-key', (_, k) => cb(k)), onYt: (cb) => ipcRenderer.on('yt-state', (_, s) => cb(s)), checkNew: call('check-new'), more: call('more'), feat: call('feat'), onVirus: (cb) => ipcRenderer.on('virus', (_, d) => cb(d)), onAi: (cb) => { ipcRenderer.removeAllListeners('ai-token'); ipcRenderer.removeAllListeners('ai-progress'); ipcRenderer.on('ai-token', (_, t) => cb({ token: t })); ipcRenderer.on('ai-progress', (_, p) => cb({ progress: p })); }, onCrashed: (cb) => ipcRenderer.on('crashed', (_, d) => cb(d)), onEmuUpdates: (cb) => ipcRenderer.on('emu-updates', (_, l) => cb(l)), onLibrary: (cb) => ipcRenderer.on('library-changed', (_, st) => cb(st)),
+});

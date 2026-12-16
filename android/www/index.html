@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Aero Launcher</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="extra.css">
+</head>
+<body class="dark">
+  <div id="bg"><div class="bgl on" id="bgA"></div><div class="bgl" id="bgB"></div></div>
+
+  <header id="top">
+    <img id="logo" src="logo.png" alt="Aero Launcher">
+    <nav id="tabs">
+      <button class="tab f on" data-tab="device"><span id="devName">This device</span></button>
+      <button class="tab f" data-tab="pc">PC</button>
+      <button class="tab f" data-tab="settings">Settings</button>
+    </nav>
+    <div id="status"><div id="pad" class="hidden"></div><div id="clock"></div></div>
+  </header>
+
+  <!-- this phone / tablet -->
+  <section id="device" class="view on">
+    <div id="welcome" class="hidden"></div>
+    <div id="shelfWrap"><div id="shelf"></div></div>
+    <div id="caption"><b id="capName"></b><span id="capSub"></span></div>
+    <div id="boxView" class="hidden">
+      <div class="bvhead"><button class="round f" id="bvBack">‹</button><h1 id="bvTitle"></h1><input id="bvSearch" class="f" placeholder="Search"></div>
+      <div class="chips hidden" id="bvChips"></div>
+      <div id="grid"></div>
+    </div>
+  </section>
+
+  <!-- the laptop -->
+  <section id="pc" class="view">
+    <div id="pcConnect"></div>
+    <div id="pcMain" class="hidden">
+      <div class="pchead">
+        <div id="pcNow"></div>
+        <div class="chips" id="pcChips"></div>
+        <input id="pcSearch" class="f" placeholder="Search PC games">
+      </div>
+      <div id="pcGrid"></div>
+      <button id="remoteBtn" class="fab f" title="Remote">🎮</button>
+    </div>
+  </section>
+
+  <section id="settings" class="view"><div id="setBody"></div></section>
+
+  <div id="sheet" class="hidden"><div id="sheetBox"></div></div>
+  <div id="remote" class="hidden">
+    <div class="rpad">
+      <div class="dpad"><span></span><button class="f" data-k="up">▲</button><span></span><button class="f" data-k="left">◀</button><button class="f" data-k="down">▼</button><button class="f" data-k="right">▶</button></div>
+      <div class="rbtns"><button class="f" data-k="x">⋯</button><button class="f" data-k="b">✕</button><button class="f ok" data-k="a">OK</button></div>
+    </div>
+    <div class="rrow"><button class="pill f" data-k="lb">◀◀ Jump</button><button class="pill f" data-k="start">Settings</button><button class="pill f" data-k="rb">Jump ▶▶</button><button class="pill f" id="rClose">Close</button></div>
+  </div>
+  <div id="toast"></div>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="extra.js"></script>
+</body>
+</html>

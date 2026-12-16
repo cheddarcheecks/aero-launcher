@@ -1,0 +1,33 @@
+Console photos used in Aero Launcher come from Wikimedia Commons.
+Most are by Evan-Amos and released into the public domain.
+Each file page below gives its author and licence.
+
+ps1: https://commons.wikimedia.org/wiki/File:PSX-Console-wController.jpg
+ps2: https://commons.wikimedia.org/wiki/File:Sony-PlayStation-2-30001-wController-L.jpg
+ps3: https://commons.wikimedia.org/wiki/File:Sony-PlayStation-3-CECHA01-wController-L.jpg
+ps4: https://commons.wikimedia.org/wiki/File:PS4-Console-wDS4.jpg
+ps5: https://commons.wikimedia.org/wiki/File:Black_and_white_Playstation_5_base_edition_with_controller.png
+psp: https://commons.wikimedia.org/wiki/File:Psp-1000.jpg
+vita: https://commons.wikimedia.org/wiki/File:PlayStation-Vita-1101-FL.jpg
+nes: https://commons.wikimedia.org/wiki/File:NES-Console-Set.jpg
+snes: https://commons.wikimedia.org/wiki/File:SNES-Mod1-Console-Set.jpg
+n64: https://commons.wikimedia.org/wiki/File:N64-Console-Set.jpg
+gamecube: https://commons.wikimedia.org/wiki/File:GameCube-Set.jpg
+wii: https://commons.wikimedia.org/wiki/File:Wii-console.jpg
+wiiu: https://commons.wikimedia.org/wiki/File:Wii_U_Console_and_Gamepad.png
+switch: https://commons.wikimedia.org/wiki/File:Nintendo-Switch-wJoyCons-BlRd-Standing-FL.jpg
+gb: https://commons.wikimedia.org/wiki/File:Game-Boy-FL.jpg
+gbc: https://commons.wikimedia.org/wiki/File:Nintendo-Game-Boy-Color-FL.jpg
+gba: https://commons.wikimedia.org/wiki/File:Nintendo-Game-Boy-Advance-Purple-FL.jpg
+vb: https://commons.wikimedia.org/wiki/File:Virtual-Boy-Set.jpg
+ds: https://commons.wikimedia.org/wiki/File:Nintendo-DS-Lite-Black-Open.jpg
+3ds: https://commons.wikimedia.org/wiki/File:Nintendo-3DS-AquaOpen.jpg
+xbox: https://commons.wikimedia.org/wiki/File:Xbox-console.jpg
+xbox360: https://commons.wikimedia.org/wiki/File:Xbox-360-Pro-wController.jpg
+xboxone: https://commons.wikimedia.org/wiki/File:Microsoft-Xbox-One-S-Console-wController-L.jpg
+xboxseries: https://commons.wikimedia.org/wiki/File:Xbox_Series_S_with_controller.jpg
+
+Controller pictures: DualSense (cut from the PS5 photo above), Xbox (cut from the Xbox One S photo above),
+DualShock 4: https://commons.wikimedia.org/wiki/File:DualShock_4.jpg
+Switch Pro Controller: https://commons.wikimedia.org/wiki/File:Nintendo-Switch-Pro-Controller-FL.jpg
+8BitDo Pro 3: from the owner's own screenshot.

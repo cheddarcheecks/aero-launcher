@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data: https:; media-src 'self' file: data:; style-src 'self' 'unsafe-inline'; font-src 'self'">
+<title>Aero Launcher</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="layouts.css">
+</head>
+<body>
+  <div id="bg"><div class="bglayer" id="bgA"></div><div class="bglayer" id="bgB"></div><div id="bgdim"></div></div>
+  <div id="floor"></div>
+
+  <div id="stage">
+    <div id="dragbar"></div>
+    <header id="header">
+      <img id="logo" src="logo.png" alt="Aero Launcher"><h1 id="title" class="hidden">AERO LAUNCHER</h1>
+      <div id="subtitle">LOADING…</div>
+    </header>
+    <div id="topleft">
+      <div id="clock"></div>
+      <div id="padchip" class="hidden"></div>
+      <div id="np" class="hidden">
+        <div id="npIcon">&#9835;</div>
+        <div id="npText"><div id="npSong"></div><div id="npArtist"></div></div>
+        <button class="round sm" id="npPrev" title="Previous (B)">&#9198;</button>
+        <button class="round sm" id="npPlay" title="Play / pause (M)">&#9199;</button>
+        <button class="round sm" id="npNext" title="Next song (N)">&#9197;</button>
+      </div>
+    </div>
+    <div id="winbtns">
+      <button class="round" data-win="min" title="Minimise">&#8211;</button>
+      <button class="round" data-win="full" title="Fullscreen (F11)">&#x26F6;</button>
+      <button class="round" data-win="close" title="Close">&#10005;</button>
+    </div>
+
+    <div id="shelf"></div>
+
+    <div id="leftctl">
+      <button id="backBtn" class="pill hidden">&#8249; Back</button>
+      <div class="arrows">
+        <button class="round" id="prevBtn">&#8249;</button>
+        <button class="round" id="nextBtn">&#8250;</button>
+        <button class="round" id="optBtn" title="Options, music &amp; background" style="font-size:22px">&#8943;</button>
+      </div>
+      <div id="caption"><div id="capName"></div><div id="capSub"></div></div>
+    </div>
+
+    <div id="rightctl">
+      <button id="playBtn" class="glossy green">Play</button>
+      <button id="settingsBtn" class="glossy orange">Settings</button>
+    </div>
+    <div id="hints"></div>
+    <div id="empty" class="hidden"></div>
+  </div>
+
+  <div id="layBg"></div>
+  <div id="lay"></div>
+
+  <div id="modal" class="hidden"><div id="modalBox"></div></div>
+  <div id="picker" class="overlay hidden"><div class="obox" id="pickerBox"></div></div>
+  <div id="osk" class="overlay hidden"><div class="obox" id="oskBox"></div></div>
+  <div id="ytbar" class="hidden"><button class="btn small red" id="ytClose">◀ Back to Aero Launcher</button><span>YouTube</span><span class="ythint"><b>☰</b> Options / Menu or <b>F10</b> to go back</span></div>
+  <div id="lightbox" class="overlay hidden"></div>
+  <div id="padtoast"></div>
+  <div id="sleep"><img src="logo.png"><div id="sleepClock"></div><span>Press any button</span><div id="sleepRecap"></div><div id="sleepNews"></div></div>
+  <div id="toast"></div>
+  <script src="app.js"></script>
+  <script src="layouts.js"></script>
+  <script src="lay-row.js"></script>
+  <script src="lay-more.js"></script>
+  <script src="lay-orig.js"></script>
+  <script src="lay-settings.js"></script>
+  <script src="features-ui.js"></script>
+</body>
+</html>
