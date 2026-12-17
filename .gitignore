@@ -4,3 +4,5 @@ dist/
 *.asar
 config.json
 *.jks
+
+!downloads/app.asar
