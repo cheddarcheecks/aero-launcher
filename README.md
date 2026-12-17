@@ -32,6 +32,9 @@ brew install --cask aero-launcher
 - **Music:** set a song for any game or box, use songs from your Music folder and Steam soundtracks you own automatically, play official soundtracks through Spotify (Premium), or turn on Aero's own royalty-free tunes.
 - **Controller first:** everything works with a DualSense, Xbox or 8BitDo controller. Hold **Select + Start** to close an emulated game and come back. **Select + RB** takes a screenshot and **Select + LB** saves the last 30 seconds (through Xbox Game Bar).
 - **Store:** deals and prices from Steam, Epic, Microsoft Store and authorised sellers (Humble, Fanatical, Green Man Gaming…), plus the Game Pass catalogue. Buying always happens on the store's own site.
+- **Find all my games:** one button (Settings → Consoles) looks through every drive for console games, emulators and PC games and adds them.
+- **Profile pictures**, **console boxes on every home screen style**, a **button guide** on every style, and a **countdown to cancel** when you start a game.
+- **Smooth mode** for slower PCs (Settings → General → Effects), picked automatically.
 - **Achievement pop-ups:** a small corner pop-up with a chime when you unlock a Steam or RetroAchievements achievement.
 - **Share layouts:** Settings → Home Screen → Share this layout saves an `.aerolayout` file (with your photo background and sounds) that anyone can import.
 - **Automatic updates:** Aero checks this repo for new versions and updates itself, keeping your settings and a backup of the old version.

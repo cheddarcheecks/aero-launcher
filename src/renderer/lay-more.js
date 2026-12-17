@@ -45,11 +45,16 @@ LAYOUTS.ps3 = {
   wave() {
     cancelAnimationFrame(L.raf);
     const cv = $('#layBg .xm-wave'); if (!cv) return;
-    const ctx = cv.getContext('2d'); let t0 = performance.now();
+    const ctx = cv.getContext('2d'); let t0 = performance.now(), last = 0;
     const step = (t) => {
       if (!cv.isConnected) return;
       if (document.body.classList.contains('paused')) { L.raf = requestAnimationFrame(step); return; }
-      const w = cv.width = innerWidth, h = cv.height = innerHeight; const s = (t - t0) / 1000 * (layOpts().motion === 'calm' ? 0.5 : 1);
+      // drawn at 30 frames a second (15 and half size in Smooth mode), and the canvas is only resized when the window is
+      const low = document.body.classList.contains('lowfx'); const gap = low ? 66 : 33;
+      if (t - last < gap) { L.raf = requestAnimationFrame(step); return; } last = t;
+      const sc = low ? 0.5 : 1, W = Math.round(innerWidth * sc), H = Math.round(innerHeight * sc);
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      const w = W, h = H; const s = (t - t0) / 1000 * (layOpts().motion === 'calm' ? 0.5 : 1);
       ctx.clearRect(0, 0, w, h);
       for (let k = 0; k < 3; k++) {
         ctx.beginPath();
@@ -57,7 +62,7 @@ LAYOUTS.ps3 = {
           const y = h * 0.52 + Math.sin(x / w * 5 + s * (0.35 + k * 0.12) + k) * h * 0.06 + Math.sin(x / w * 11 - s * 0.6 + k * 2) * h * 0.018;
           x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
         }
-        ctx.strokeStyle = `rgba(255,255,255,${0.22 - k * 0.05})`; ctx.lineWidth = 2 + k * 10; ctx.shadowColor = 'rgba(255,255,255,.6)'; ctx.shadowBlur = 18;
+        ctx.strokeStyle = `rgba(255,255,255,${0.22 - k * 0.05})`; ctx.lineWidth = (2 + k * 10) * sc; ctx.shadowColor = 'rgba(255,255,255,.6)'; ctx.shadowBlur = low ? 0 : 18;
         ctx.stroke();
       }
       L.raf = requestAnimationFrame(step);
@@ -147,7 +152,7 @@ LAYOUTS.x360 = {
     this._tiles = tiles; this._rects = R;
     if (st.ti >= tiles.length) st.ti = 0;
     root.innerHTML = `<div class="x3">
-      <div class="x3-av">${ico('user')}</div>
+      <div class="x3-av">${avIc()}</div>
       <div class="x3-tabs">${tabs.map((t, i) => `<span data-t="${i}" class="${i === st.tab ? 'on' : ''}">${t}</span>`).join('')}</div>
       <div class="x3-panel">${tiles.map((t, i) => { const [x, y, w, h] = R[i] || [0, 0, 0, 0]; const big = w > 400;
         const inner = t.kind === 'game' ? covHTML(t.game, big ? 'whole-ok' : 'cfill') : t.kind === 'cat' ? boxHTML(t) : `<div class="x3-gi">${ico(t.icon)}</div>`;
@@ -237,6 +242,7 @@ LAYOUTS.wii = {
     if (o !== 'recent') { const favs = G.filter((g) => g.fav); G = favs.concat(G.filter((g) => !g.fav)); }
     const out = [{ ...actItem('library'), chan: 'Game Library' }];
     if (storeOn()) out.push({ ...actItem('store'), chan: 'Store' });
+    out.push(...layCats().map((c) => ({ ...c, chan: c.name })));
     out.push(...G.map(gameItem));
     return out;
   },
@@ -250,7 +256,7 @@ LAYOUTS.wii = {
     const S0 = this.SLOT; const slots = [];
     for (let k = 0; k < 12; k++) {
       const idx = st.page * 12 + k; const it = ch[idx]; const x = S0.x0 + (k % 4) * (S0.w + S0.gx), y = S0.y0 + Math.floor(k / 4) * (S0.h + S0.gy);
-      const inner = !it ? '' : it.kind === 'game' ? `${covHTML(it.game, 'cfill')}` : `<div class="wi-act">${ico(it.icon)}<span>${esc(it.chan || it.name)}</span></div>`;
+      const inner = !it ? '' : it.kind === 'game' ? `${covHTML(it.game, 'cfill')}` : it.kind === 'cat' ? `<div class="wi-cat">${boxHTML(it)}</div>` : `<div class="wi-act">${ico(it.icon)}<span>${esc(it.chan || it.name)}</span></div>`;
       slots.push(`<div class="wi-s ${it ? '' : 'empty'}" data-k="${k}" style="left:${x}px;top:${y}px">${inner}</div>`);
     }
     const d = new Date();
@@ -287,6 +293,7 @@ LAYOUTS.wii = {
     if (st.zone === 'btns') { sndPlay('open'); return st.btn ? ACTS.updates.run() : openSettings(); }
     const it = this._ch[st.page * 12 + st.i]; if (!it) return;
     if (it.kind === 'act') { sndPlay('open'); return ACTS[it.act].run(); }
+    if (it.kind === 'cat') { sndPlay('open'); return layOpenCat(it); } // a console box opens its games
     this.zoom(it);
   },
   // the channel preview screen with "Menu" and "Start" buttons

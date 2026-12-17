@@ -1,8 +1,8 @@
 {
-  "version": "2.2.1",
-  "notes": "Controller fix: works with every controller again, including Xbox and PS5 pads Windows reports oddly. Fixes from testing: one light/dark setting, readable text in every style, edge sounds in every style, even sound levels, PS5 controller \u2715 fix, Backlog box, Continue Playing can be trimmed or cleared, Player 1 can be renamed or deleted, battery warnings show over games.",
+  "version": "2.3.0",
+  "notes": "Opens on the home screen style you used last, profile pictures, console boxes on every home screen, a button guide on every style, Find all my games, a countdown to cancel starting a game, even sound levels, and Smooth mode for slower PCs.",
   "asar": "app.asar",
-  "sha256": "0cf39d8bbbcf0d8fcd01cc28e578e98537e9c381c893f1b71f0bba68856306c1",
+  "sha256": "ed252518d413b414987d26fe6e96ea879ba98fc292ed16c5acd4e855fe4993cb",
   "apk": "Aero-Launcher-for-Android.apk",
   "apkVersion": "1.6.1"
 }

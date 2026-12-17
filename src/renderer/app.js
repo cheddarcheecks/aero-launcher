@@ -700,13 +700,15 @@ function blip(freq = 660, dur = 0.05, vol = 0.05, raw) {
     const o = actx.createOscillator(), g = actx.createGain();
     const fam = S.config.consoleSounds !== false ? soundFamily() : null;
     const t0 = actx.currentTime;
-    if (fam === 'PlayStation') { o.type = 'triangle'; o.frequency.setValueAtTime(freq * 0.75, t0); dur *= 1.6; vol *= 1.3; }
-    else if (fam === 'Nintendo') { o.type = 'square'; o.frequency.setValueAtTime(freq * 1.5, t0); o.frequency.setValueAtTime(freq * 2, t0 + dur * 0.5); vol *= 0.45; }
-    else if (fam === 'Xbox') { o.type = 'sine'; o.frequency.setValueAtTime(freq * 0.9, t0); o.frequency.exponentialRampToValueAtTime(freq * 1.35, t0 + dur); dur *= 1.4; }
+    let f0 = freq;
+    if (fam === 'PlayStation') { o.type = 'triangle'; f0 = freq * 0.75; o.frequency.setValueAtTime(f0, t0); dur *= 1.6; }
+    else if (fam === 'Nintendo') { o.type = 'square'; f0 = freq * 1.5; o.frequency.setValueAtTime(f0, t0); o.frequency.setValueAtTime(freq * 2, t0 + dur * 0.5); }
+    else if (fam === 'Xbox') { o.type = 'sine'; f0 = freq * 0.9; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(freq * 1.35, t0 + dur); dur *= 1.4; }
     else { o.type = 'sine'; o.frequency.value = freq; }
-    g.gain.value = vol;
+    // every family at the same loudness: low notes get a boost, square waves are turned down
+    g.gain.value = Math.min(0.2, (typeof sndLoud === 'function' ? sndLoud(o.type, Math.max(f0, 300), vol) : vol) * ((S.config.soundVolume ?? 0.8) / 0.8));
     g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
-    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+    o.connect(g).connect(typeof sndOut === 'function' ? sndOut(actx) : actx.destination); o.start(); o.stop(actx.currentTime + dur);
   } catch {}
 }
 
@@ -744,11 +746,29 @@ async function activate() {
   stopMusic();
   if (S.config.musicSource === 'spotify' && S.config.spotifyPauseOnLaunch && sp.state === 'playing') { spPausedByUs = false; spCmd('playpause'); }
   if (!pl.paused && !S.config.musicInBackground) pl.pause();
+  if (!(await launchCountdown(it.game))) return;
   toast('Starting ' + it.game.name + '…');
   const r = await window.api.launch(it.game.id);
   if (r.ok && r.download) { toast('Opening the Xbox app so you can download ' + it.game.name, 4000); return; }
   if (!r.ok) toast(r.error || 'Could not start the game', 4000);
   else { it.game.lastPlayed = Date.now(); it.game.plays = (it.game.plays || 0) + 1; batteryToast(r); }
+}
+
+// A short countdown before a game starts, so a wrong pick can be cancelled with B / ○ / Esc (A / ✕ / Enter starts it straight away)
+let launchPending = null;
+function launchCountdown(g, verb = 'Starting') {
+  const secs = S.config.launchDelay ?? 2;
+  if (!secs) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const el = document.createElement('div'); el.id = 'launchCd';
+    const k = (b) => (typeof padLbl === 'function' ? padLbl(b) : `<kbd class="lk">${b === 'a' ? 'Enter' : 'Esc'}</kbd>`);
+    el.innerHTML = `<div class="lc-box"><div class="lc-ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"></circle><circle class="lc-p" cx="22" cy="22" r="19" style="animation-duration:${secs}s"></circle></svg><b id="lcN">${secs}</b></div><div class="lc-t"><small>${esc(verb)}</small><b>${esc(g.name)}</b><span>${k('b')} Cancel &nbsp; ${k('a')} Start now</span></div></div>`;
+    document.body.appendChild(el);
+    let left = secs; const iv = setInterval(() => { left--; const n = $('#lcN'); if (n) n.textContent = Math.max(0, left); if (left <= 0) done(true); }, 1000);
+    function done(go) { if (!launchPending) return; launchPending = null; clearInterval(iv); el.classList.add('out'); setTimeout(() => el.remove(), 250); if (!go) { blip(420, .08, .05); toast('Cancelled'); } resolve(go); }
+    launchPending = done;
+    el.onclick = () => done(false);
+  });
 }
 
 async function setGame(g, patch) {
@@ -1301,6 +1321,7 @@ function openNetplay(g) {
 async function resumeGame(g) {
   blip(880, .12, .06); stopMusic();
   if (!pl.paused && !S.config.musicInBackground) pl.pause();
+  if (!(await launchCountdown(g, 'Continuing'))) return;
   toast('Continuing ' + g.name + '…');
   const r = await window.api.launch(g.id, { resume: true });
   if (!r.ok) toast(r.error || 'Could not start the game', 4000); else { g.lastPlayed = Date.now(); batteryToast(r); }
@@ -1662,7 +1683,8 @@ function drawTab() {
   const b = $('#sbody'); let h = '';
   if (tab === 'consoles') {
     const af = draft.autoFolders || [];
-    h += `<div class="section-h">Game folders (sorted automatically)</div>
+    h += `<div class="finder-box"><div><b>🔎 Find all my games</b><span class="muted">Looks through every drive for console games, emulators and PC games, and adds them. It can take a few minutes; you can keep using the launcher.</span></div><button class="btn" id="findAll">Find my games</button></div>
+      <div class="section-h">Game folders (sorted automatically)</div>
       <p class="muted" style="margin-top:0">Add the folders where you keep games, from any console. Aero Launcher works out which console each game is for, puts it in the right box and gets its cover. New games show up by themselves.</p>
       <div class="plist">${af.length ? af.map((p, i) => `<div class="pi"><span>📁 ${esc(p)}</span><button data-afrm="${i}" title="Remove">✕</button></div>`).join('') : '<p class="muted">No game folders yet.</p>'}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn small" id="afAdd">Add game folder</button></div>
@@ -1831,6 +1853,8 @@ function drawTab() {
       <label class="toggle"><input type="checkbox" data-k="backlogOn" ${draft.backlogOn !== false ? 'checked' : ''}> Backlog (Playing, Finished, 100%…) on each game's info page and in the library</label>
       <label class="toggle"><input type="checkbox" data-k="hltbOn" ${draft.hltbOn !== false ? 'checked' : ''}> How long to beat, on each game's info page</label>
       <label class="toggle"><input type="checkbox" data-k="priceOn" ${draft.priceOn !== false ? 'checked' : ''}> Price check on PC games' info pages</label>
+      <div class="toggle">Effects <select id="sPerf">${[['auto', 'Automatic (best for this PC)'], ['low', 'Smooth: fewer effects, for slower PCs'], ['high', 'Full effects']].map(([v, t]) => `<option value="${v}" ${(draft.perfMode || 'auto') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="toggle">Time to cancel when you start a game <select id="sLaunchCd">${[[0, 'Start straight away'], [2, '2 seconds'], [3, '3 seconds'], [5, '5 seconds']].map(([v, t]) => `<option value="${v}" ${(draft.launchDelay ?? 2) === v ? 'selected' : ''}>${t}</option>`).join('')}</select> <span class="muted">press B / ○ / Esc to cancel</span></div>
       <label class="toggle"><input type="checkbox" data-k="achPopups" ${draft.achPopups !== false ? 'checked' : ''}> Achievement pop-ups while I play (Steam and RetroAchievements)</label>
       <label class="toggle"><input type="checkbox" data-k="captureOn" ${draft.captureOn !== false ? 'checked' : ''}> Controller capture: <b>Select + RB</b> takes a screenshot, <b>Select + LB</b> saves the last 30 seconds <span class="muted">(uses Xbox Game Bar; turn on its background recording for clips)</span></label>
       <label class="toggle"><input type="checkbox" data-k="newsOn" ${draft.newsOn !== false ? 'checked' : ''}> Game news and update badges</label>
@@ -1900,12 +1924,15 @@ function drawTab() {
   if (tab === 'general') drawWake();
   if (tab === 'tools') drawDs4();
   if (tab === 'storage') wireStorage(b);
+  { const fa = $('#findAll'); if (fa) fa.onclick = () => startFinder(); }
   const afa = $('#afAdd'); if (afa) afa.onclick = async () => { const f = await pickFile('folder', 'Choose a folder with games in it'); if (f && f.path && !(draft.autoFolders || []).includes(f.path)) { draft.autoFolders = [...(draft.autoFolders || []), f.path]; drawTab(); } };
   b.querySelectorAll('[data-afrm]').forEach((x) => (x.onclick = () => { draft.autoFolders.splice(+x.dataset.afrm, 1); drawTab(); }));
   b.querySelectorAll('[data-boxstyle]').forEach((x) => (x.onclick = () => { draft.boxStyle = x.dataset.boxstyle; S.config.boxStyle = draft.boxStyle; clearShelf(); render(); if (typeof layRefresh === 'function') layRefresh(); drawTab(); refreshModalNav(true); toast(draft.boxStyle === 'names' ? 'Games now show their names in matching boxes' : 'Games now show their cover art'); }));
   b.querySelectorAll('[data-pack]').forEach((x) => (x.onclick = () => { const k = x.dataset.pack; draft.themePack = k; S.config.themePack = k; const p = PACKS[k]; if (p.a) { draft.theme = p.dark ? 'dark' : 'light'; S.config.theme = draft.theme; } applyLook(); bgKey = null; applyBackground(); drawTab(); }));
   // light/dark is saved straight away (it's shared with the Home Screen tab)
   b.querySelectorAll('[data-mode]').forEach((x) => (x.onclick = async () => { await setMode(x.dataset.mode); drawTab(); refreshModalNav(true); }));
+  { const sp = $('#sPerf'); if (sp) sp.onchange = () => { draft.perfMode = sp.value; S.config.perfMode = sp.value; applyPerf(); }; }
+  { const lc = $('#sLaunchCd'); if (lc) lc.onchange = () => { draft.launchDelay = +lc.value; }; }
   { const sr = $('#sRecent'); if (sr) sr.onchange = () => { draft.recentMax = +sr.value; S.config.recentMax = draft.recentMax; rebuild(); layRefresh(); }; const sc = $('#sRecentClr'); if (sc) sc.onclick = async () => { S.config.recentClear = Date.now(); await window.api.saveConfig({ recentClear: S.config.recentClear }); rebuild(); layRefresh(); toast('Continue Playing cleared'); }; }
   b.querySelectorAll('[data-src]').forEach((x) => (x.onclick = () => { draft.musicSource = x.dataset.src; drawTab(); }));
   const pa = $('#plAdd'); if (pa) pa.onclick = async () => {
@@ -1947,7 +1974,7 @@ function setDraft(k, v) {
   if (k === 'musicVolume' && !audio.paused) audio.volume = v;
 }
 // settings added later; saved like the rest
-const EXTRA_KEYS = ['backToLauncher', 'padCloseCombo', 'storeOn', 'randomOn', 'randomBtn', 'randomFrom', 'backlogOn', 'hltbOn', 'priceOn', 'newsOn', 'trailersOn', 'trailerSound', 'trailerDelay', 'sessionMins', 'virusOn', 'virusDownloads', 'virusQuickHours', 'virusFullDays', 'musicMatchLocal', 'musicSteamOst', 'spotifyOst', 'musicGenerated', 'ytOst', 'aiOn', 'achPopups', 'captureOn', 'autoUpdate'];
+const EXTRA_KEYS = ['backToLauncher', 'padCloseCombo', 'storeOn', 'randomOn', 'randomBtn', 'randomFrom', 'backlogOn', 'hltbOn', 'priceOn', 'newsOn', 'trailersOn', 'trailerSound', 'trailerDelay', 'sessionMins', 'virusOn', 'virusDownloads', 'virusQuickHours', 'virusFullDays', 'musicMatchLocal', 'musicSteamOst', 'spotifyOst', 'musicGenerated', 'ytOst', 'aiOn', 'achPopups', 'captureOn', 'autoUpdate', 'launchDelay', 'perfMode'];
 async function saveSettings() {
   draft.franchises = draft.franchises.filter((f) => f.name && f.name.trim());
   draft.customGames = draft.customGames.filter((g) => g.name && g.target);
@@ -1992,6 +2019,7 @@ window.addEventListener('wheel', (e) => {
 
 document.addEventListener('mousedown', () => { lastInput = 'kb'; }, true);
 document.addEventListener('keydown', (e) => {
+  if (launchPending) { e.preventDefault(); if (e.key === 'Escape' || e.key === 'Backspace') launchPending(false); else if (e.key === 'Enter' || e.key === ' ') launchPending(true); return; }
   if (wakeUp()) { e.preventDefault(); return; }
   lastInput = 'kb';
   if (osk) {
@@ -2044,6 +2072,7 @@ document.addEventListener('keydown', (e) => {
 const padPrev = {}; const padRepeat = {};
 let padStyle = null;
 function padPress(btn) {
+  if (launchPending) { if (btn === 'b') launchPending(false); else if (btn === 'a') launchPending(true); return; }
   if (typeof L !== 'undefined' && L.bootSkip && L.bootSkip()) return;
   if (wakeUp()) return;
   lastInput = 'pad';
@@ -2070,8 +2099,15 @@ function padPress(btn) {
   ({ left: () => move(-1), right: () => move(1), up: () => move(-1), down: () => move(1), lb: () => move(-5), rb: () => move(5),
      a: activate, b: back, x: openItemOptions, y: toggleFav, start: openSettings, l3: musicToggle, r3: () => musicNext(1) })[btn]?.();
 }
+// a small controller log in the launcher's settings folder (padlog.txt), to find out why a controller isn't read
+function padLog(pads) {
+  const now = Date.now(); if (now - (padLog.t || 0) < 1000) return; padLog.t = now;
+  const sig = pads.map((p) => p.id + '|' + p.mapping + '|' + p.buttons.map((b, i) => (b.pressed ? i : '')).filter((x) => x !== '').join(',') + '|' + p.axes.map((a) => (Math.abs(a) > 0.5 ? a.toFixed(1) : 0)).join(',')).join(' ;; ') + ' focus=' + document.hasFocus() + ' hidden=' + document.hidden;
+  if (sig === padLog.last) return; padLog.last = sig; window.api.feat('pad-log', sig);
+}
 function pollPads() {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+  try { padLog(pads); } catch {}
   const style = pads.length ? PADS[padModel(pads[0].id)].style : 'kb';
   const pid = pads.length ? pads[0].id : null;
   if (pid !== pollPads.last) { pollPads.last = pid; drawPad(pid); if (pid) watchBattery(); }
@@ -2103,9 +2139,11 @@ function pollPads() {
       padPrev[k] = state[k];
     }
   }
-  requestAnimationFrame(pollPads);
+  // no controller connected: check twice a second instead of every frame (saves power on slower PCs)
+  if (pads.length) requestAnimationFrame(pollPads); else setTimeout(() => requestAnimationFrame(pollPads), 500);
 }
 function drawHints() {
+  if (typeof layHints === 'function') layHints();
   const h = {
     ps: [['✕', 'Play / Open'], ['○', 'Back'], ['□', 'Options & music'], ['△', 'Favourite'], ['L1 R1', 'Jump'], ['L3', 'Pause music'], ['R3', 'Next song'], ['☰', 'Settings'], ['Share', 'Fullscreen']],
     xbox: [['A', 'Play / Open'], ['B', 'Back'], ['X', 'Options & music'], ['Y', 'Favourite'], ['LB RB', 'Jump'], ['LS', 'Pause music'], ['RS', 'Next song'], ['☰', 'Settings'], ['View', 'Fullscreen']],
@@ -2116,7 +2154,11 @@ function drawHints() {
 }
 
 /* ----- look settings, clock, remember last box ----- */
+// Smooth mode for slower PCs: fewer blurs, shadows and moving backgrounds. "Auto" turns it on for PCs with 4 or fewer processor threads or 4 GB of memory or less.
+function perfLow() { const m = S.config.perfMode || 'auto'; if (m === 'low') return true; if (m === 'high') return false; return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4; }
+function applyPerf() { document.body.classList.toggle('lowfx', perfLow()); }
 function applyLook() {
+  applyPerf();
   document.body.classList.toggle('dark', S.config.theme === 'dark');
   const pk = pack(), R = document.documentElement.style;
   document.body.classList.toggle('packed', !!pk);
@@ -2154,6 +2196,9 @@ window.addEventListener('resize', fit);
 fit();
 
 (async function start() {
+  // wait until every script on the page has loaded (the home screen styles come after this file),
+  // otherwise a quick start could skip your saved style and open on Aero Original
+  if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
   const st = await window.api.getState();
   S = st;
   S.config.boxMusic = S.config.boxMusic || {}; S.config.backgrounds = S.config.backgrounds || {}; S.config.boxArt = S.config.boxArt || {};
@@ -2171,6 +2216,7 @@ fit();
   scheduleMusic();
   window.api.onLibrary(onLibraryChanged);
   window.api.onCrashed(onCrashed);
+  window.api.onFinder(finderEvent);
   window.api.onUpdate((d) => { if (d.info) { updBanner(d.info); } if (d.pct != null) { const e = $('#updPct'); if (e) e.textContent = d.pct + '%'; } });
   window.api.onVirus((d) => { if (d && d.result && d.result.ok && !d.result.clean) toast('⚠ Virus check: ' + (d.result.threats || []).join(', ') + ' found. ' + (d.result.note || ''), 7000); });
   window.api.onEmuUpdates((l) => { S.config.emuUpdates = { t: Date.now(), list: l || [] }; drawUpdateDot(); if (l && l.some((x) => x.update) && S.config.emuUpdateCheck !== false) toast('Emulator update ready • Settings → Storage & Updates'); });

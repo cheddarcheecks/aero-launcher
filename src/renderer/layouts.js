@@ -6,7 +6,7 @@
    ===================================================================== */
 const LAYOUTS = {};
 const L = { on: false, id: 'aero', def: null, ctx: [], root: null, bg: null, focus: null, raf: 0 };
-const LAY_COMMON = { dark: null, accent: '', wallpaper: '', wallpaperVideo: false, tile: 'm', clock: true, hints: true, motion: 'normal', startup: 'launch', soundPack: 'auto', content: true, name: '' };
+const LAY_COMMON = { cats: true, dark: null, accent: '', wallpaper: '', wallpaperVideo: false, tile: 'm', clock: true, hints: true, motion: 'normal', startup: 'launch', soundPack: 'auto', content: true, name: '' };
 
 function layEntry(id) {
   id = id || S.config.layout || 'aero';
@@ -46,6 +46,12 @@ function layFilters() {
     else out.push({ key: b.key, name: b.name, games: b.games, cat: b });
   }
   return out.filter((f) => f.games.length);
+}
+// the console and store boxes (PS2, Switch, Steam, Xbox…) with games in them, for the home screens
+function layCats() {
+  if (layOpts().cats === false) return [];
+  const seen = new Set();
+  return layFilters().filter((f) => f.cat && f.cat.kind === 'cat' && !f.cat.consoles && !['fav', 'recent', 'all', 'cols'].includes(f.cat.key) && !seen.has(f.cat.key) && seen.add(f.cat.key)).map((f) => f.cat);
 }
 function heroUrl(g) {
   if (!g) return null;
@@ -239,6 +245,9 @@ function layClock(fmt) {
 }
 // the name of whoever's playing: the same name everywhere (Profiles, the home screen and Settings)
 function profileName() { const id = S.config.activeProfile || 'main'; const p = (S.config.profiles || []).find((x) => x.id === id); return ((p && p.name) || (id === 'main' ? S.config.profileName : '') || '').trim() || 'Player 1'; }
+// the active profile's picture (or the plain person icon when there isn't one)
+function profilePic() { const id = S.config.activeProfile || 'main'; const p = (S.config.profiles || []).find((x) => x.id === id); return (p && p.pic) || ''; }
+function avIc() { const pic = profilePic(); return pic ? `<img class="avimg" src="${esc(pic)}" alt="">` : ico('user'); }
 async function renameProfile(n) { n = String(n || '').trim().slice(0, 24); if (!n) return; const id = S.config.activeProfile || 'main'; let list = (S.config.profiles || []).slice(); if (!list.length) list = [{ id: 'main', name: 'Player 1' }]; if (list.some((x) => x.id === id)) list = list.map((x) => (x.id === id ? { ...x, name: n } : x)); else list.push({ id, name: n }); S.config.profiles = list; S.config.profileName = n; await window.api.saveConfig({ profiles: list, profileName: n }); if (typeof layRefresh === 'function') layRefresh(); }
 function weekHours() { const log = S.config.playLog || {}; let t = 0; for (let i = 0; i < 7; i++) { const k = dayKeyJs(Date.now() - i * 864e5); for (const v of Object.values(log[k] || {})) t += v; } return t; }
 
@@ -261,6 +270,19 @@ function layApply(first) {
   $('#lay').className = 'lay-' + id;
   L.def.draw();
   layFit();
+  layHints();
+}
+// a button guide along the bottom of every home screen style (Switch, PS3 and Xbox 360 draw their own, in their own look)
+const OWN_HINTS = ['switch', 'ps3', 'x360'];
+function layHints() {
+  let el = $('#lhints'); if (!el) { el = document.createElement('div'); el.id = 'lhints'; document.body.appendChild(el); }
+  const base = L.on && L.def ? layEntry(L.id).base : null;
+  const inLib = L.ctx && L.ctx.length && L.ctx[L.ctx.length - 1].kind === 'library';
+  if (!base || OWN_HINTS.includes(base) || inLib) { if (!el.hidden) { el.innerHTML = ''; el.hidden = true; } return; }
+  const rnd = S.config.randomOn !== false && S.config.randomBtn ? [[S.config.randomBtn, 'Pick a game for me']] : [];
+  const items = [['a', 'Select'], ['b', 'Back'], ['x', 'Options'], ['y', 'Favourite'], ['lb', ''], ['rb', 'Jump'], ['start', 'Settings'], ...rnd];
+  const html = items.map(([k, t]) => `<span>${padLbl(k)}${t ? ' ' + esc(t) : ''}</span>`).join('');
+  el.hidden = false; if (el.innerHTML !== html) el.innerHTML = html;
 }
 function applyLayVars() {
   const o = layOpts(); const R = document.documentElement.style;
@@ -301,6 +323,7 @@ function layInput(btn) {
   return r;
 }
 function layRefresh() { if (L.on && L.def) L.def.draw(true); }
+setInterval(() => { try { layHints(); } catch {} }, 700);
 setInterval(() => { if (L.on && L.def && L.def.tick) L.def.tick(); }, 10000);
 
 /* =====================================================================
@@ -349,14 +372,24 @@ function sndPlay(ev) {
       const o = sndCtx.createOscillator(), g = sndCtx.createGain();
       o.type = type; o.frequency.setValueAtTime(f, t0 + delay); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + delay + dur);
       g.gain.setValueAtTime(0.0001, t0 + delay); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * vol * 1.25), t0 + delay + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + dur);
-      o.connect(g).connect(sndCtx.destination); o.start(t0 + delay); o.stop(t0 + delay + dur + 0.02);
+      o.connect(g).connect(sndOut(sndCtx)); o.start(t0 + delay); o.stop(t0 + delay + dur + 0.02);
     }
   } catch {}
 }
+// every sound goes through a gentle limiter so nothing is ever too loud
+const sndOuts = new WeakMap();
+function sndOut(ctx) {
+  let o = sndOuts.get(ctx); if (o) return o;
+  const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 10; c.ratio.value = 8; c.attack.value = 0.002; c.release.value = 0.15;
+  c.connect(ctx.destination); sndOuts.set(ctx, c); return c;
+}
+// your own sound files are measured once and turned up or down to match the built-in sounds
+const sndRms = {};
 async function sndFile(p, vol) {
   try {
     if (!sndBuf[p]) { const url = await window.api.fileUrl(p); const r = await fetch(url); sndBuf[p] = await sndCtx.decodeAudioData(await r.arrayBuffer()); }
-    const src = sndCtx.createBufferSource(), g = sndCtx.createGain(); g.gain.value = vol; src.buffer = sndBuf[p]; src.connect(g).connect(sndCtx.destination); src.start();
+    if (sndRms[p] == null) { const d = sndBuf[p].getChannelData(0); let sum = 0, n = 0; for (let i = 0; i < d.length; i += 4) { sum += d[i] * d[i]; n++; } const rms = Math.sqrt(sum / Math.max(1, n)); sndRms[p] = rms > 0.0005 ? Math.max(0.15, Math.min(4, 0.08 / rms)) : 1; }
+    const src = sndCtx.createBufferSource(), g = sndCtx.createGain(); g.gain.value = vol * sndRms[p]; src.buffer = sndBuf[p]; src.connect(g).connect(sndOut(sndCtx)); src.start();
   } catch {}
 }
 
@@ -385,8 +418,8 @@ function bootChord(notes, base = 0) {
     if (S.config.sounds === false) return;
     for (const [f, at, dur, v, type = 'sine'] of notes) {
       const o = sndCtx.createOscillator(), g = sndCtx.createGain(); o.type = type; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(v * vol, t0 + at + Math.min(0.4, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
-      o.connect(g).connect(sndCtx.destination); o.start(t0 + at); o.stop(t0 + at + dur + 0.05);
+      g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(Math.min(0.2, sndLoud(type, f, v)) * vol, t0 + at + Math.min(0.4, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+      o.connect(g).connect(sndOut(sndCtx)); o.start(t0 + at); o.stop(t0 + at + dur + 0.05);
     }
   } catch {}
 }

@@ -66,6 +66,7 @@ function homeTabHTML() {
       <div class="toggle">Animations <select data-lo="motion">${[['normal', 'Normal'], ['calm', 'Slower and calmer'], ['off', 'Off']].map(([v, t]) => `<option value="${v}" ${(o.motion || 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <label class="toggle"><input type="checkbox" data-lo="clock" ${o.clock !== false ? 'checked' : ''}> Show the clock</label>
       <label class="toggle"><input type="checkbox" data-lo="hints" ${o.hints !== false ? 'checked' : ''}> Show button hints</label>
+      ${['ps5', 'ps4', 'switch', 'xone', 'wii'].includes(base) ? `<label class="toggle"><input type="checkbox" data-lo="cats" ${o.cats !== false ? 'checked' : ''}> Show console boxes (PlayStation 2, Switch, Steam…) on the home screen</label>` : ''}
       ${['ps5', 'ps4'].includes(base) ? `<label class="toggle"><input type="checkbox" data-lo="content" ${o.content !== false ? 'checked' : ''}> Show the row of extra cards under the games</label>` : ''}
       ${!['ps4', 'xone', 'x360', 'grid', 'ps3', 'shelf'].includes(base) ? `<div class="toggle">Highlight colour <input type="color" data-lo="accent" value="${o.accent || '#3d8bff'}"> <button class="btn small grey" id="loAccClear">Default</button></div>` : ''}
       <div class="toggle">Profile name <input type="text" id="loProf" value="${esc(profileName())}" placeholder="Player 1" style="max-width:260px"><button class="btn small" id="loProfSave">Save</button></div>`;

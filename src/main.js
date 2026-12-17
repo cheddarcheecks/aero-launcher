@@ -16,6 +16,7 @@ const padcombo = require('./padcombo');
 const feat = require('./features');
 const ai = require('./ai');
 const x2 = require('./extras2');
+const finder = require('./finder');
 const crypto = require('crypto');
 
 const DEFAULT_FRANCHISES = [
@@ -475,6 +476,7 @@ function achPopup(d) {
 
 /* ---------- auto-updates ---------- */
 let updInfo = null;
+let finderRun = null;
 async function updCheck(force) {
   if (process.env.LAUNCHER_MOCK) return null;
   if (!force && (cfg.autoUpdate === false || Date.now() - (cfg.updCheckedT || 0) < 6 * 3600e3)) return updInfo;
@@ -953,11 +955,44 @@ app.whenReady().then(async () => {
         if (win && !win.isDestroyed()) win.webContents.send('library-changed', { ...stateForRenderer(), added: [], removed: 0, profile: true });
         return { active: cfg.activeProfile || 'main', list: cfg.profiles };
       }
+      case 'pad-log': { try { const f = path.join(app.getPath('userData'), 'padlog.txt'); let t = ''; try { t = fs.readFileSync(f, 'utf8'); } catch {} const lines = (t + new Date().toISOString() + ' ' + String(a).slice(0, 600) + '\n').split('\n').slice(-120); fs.writeFileSync(f, lines.join('\n')); } catch {} return true; }
       case 'popup': if (a && typeof a.title === 'string') achPopup({ kind: a.kind === 'warn' ? 'warn' : 'info', title: a.title.slice(0, 80), sub: String(a.sub || '').slice(0, 120) }); return true;
       case 'profiles': return { active: cfg.activeProfile || 'main', list: cfg.profiles || [{ id: 'main', name: cfg.profileName || 'Player 1' }] };
       case 'sunshine': { const p = [path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Sunshine', 'sunshine.exe')]; const exe = p.find((x) => fs.existsSync(x)); let inst = null; try { inst = fs.readdirSync(path.join(app.getPath('downloads'), 'Game Launcher')).find((f) => /^Sunshine.*\.msi$/i.test(f)); } catch {} return { installed: !!exe, installer: inst ? path.join(app.getPath('downloads'), 'Game Launcher', inst) : null }; }
       case 'sunshine-open': shell.openExternal('https://localhost:47990'); return true;
       case 'sunshine-install': if (a && /\.msi$/i.test(a) && fs.existsSync(a)) { shell.openPath(a); return true; } return false;
+      case 'find-games': {
+        if (finderRun) return { busy: true };
+        finderRun = { stop: false };
+        const run = finderRun;
+        const known = library.map((g) => g.installDir || (g.target ? path.dirname(g.target) : '') || (g.path ? path.dirname(g.path) : '')).filter((d) => d && d.length > 3);
+        (async () => {
+          let r = null;
+          try { r = await finder.findAll({ known, cancelled: () => run.stop, onProgress: (p) => { if (win && !win.isDestroyed()) win.webContents.send('finder', { ...p, running: true }); } }); } catch (e) { r = null; }
+          const res = { running: false, done: true, romFolders: 0, romCount: 0, pc: 0, emulators: 0, cancelled: run.stop };
+          if (r) {
+            const af = new Set((cfg.autoFolders || []).map((d) => d.toLowerCase()));
+            const covered = (d) => [...af].some((p) => d.toLowerCase() === p || d.toLowerCase().startsWith(p + path.sep));
+            const sysDirs = allSystems().flatMap((s) => [s.romDir, s.extra]).filter(Boolean).map((d) => d.toLowerCase());
+            const add = r.romDirs.filter((d) => !covered(d) && !sysDirs.some((p) => d.toLowerCase().startsWith(p)));
+            cfg.autoFolders = [...(cfg.autoFolders || []), ...add];
+            const haveT = new Set([...(cfg.customGames || []).map((g) => String(g.target).toLowerCase()), ...library.map((g) => String(g.target || '').toLowerCase())]);
+            const names = new Set(library.map((g) => g.name.toLowerCase().replace(/[^a-z0-9]+/g, '')));
+            const pcAdd = r.pcGames.filter((g) => !haveT.has(g.target.toLowerCase()) && !names.has(g.name.toLowerCase().replace(/[^a-z0-9]+/g, '')));
+            for (const g of pcAdd) cfg.customGames.push({ id: 'found' + crypto.createHash('md5').update(g.target.toLowerCase()).digest('hex').slice(0, 10), name: g.name, target: g.target, args: '', cwd: path.dirname(g.target), found: true });
+            let emus = 0;
+            for (const [id, exe] of Object.entries(r.emulators)) { const cur = (cfg.systems[id] = cfg.systems[id] || {}); if (!cur.emulator || !fs.existsSync(cur.emulator)) { cur.emulator = exe; emus++; } }
+            saveCfg();
+            Object.assign(res, { romFolders: add.length, romCount: r.romCount, pc: pcAdd.length, emulators: emus, dirs: r.dirs });
+            await rescanAndNotify('finder', true);
+            if (win && !win.isDestroyed()) win.webContents.send('library-changed', { ...stateForRenderer(), added: [], removed: 0 });
+          }
+          finderRun = null;
+          if (win && !win.isDestroyed()) win.webContents.send('finder', res);
+        })();
+        return { started: true };
+      }
+      case 'find-games-stop': if (finderRun) finderRun.stop = true; return true;
       case 'upd-check': return updCheck(true);
       case 'upd-download': { const info = updInfo || await updCheck(true); if (!info || !info.newer) return { ok: false, error: 'You’re already on the newest version.' }; return x2.downloadUpdate(require('electron').net, info, app.getAppPath(), (p) => { if (win && !win.isDestroyed()) win.webContents.send('update-progress', p); }); }
       case 'upd-restart': if (fs.existsSync(app.getAppPath() + '.update')) { x2.applyUpdateAndRestart(app, app.getAppPath()); return true; } return false;

@@ -141,13 +141,26 @@ async function openProfiles() {
   const p = await window.api.feat('profiles'); const list = p.list.length ? p.list : [{ id: 'main', name: 'Player 1' }];
   const cols = ['#ff7a59', '#2a7de1', '#2fbf71', '#b05cf0', '#f0a000', '#e3008c'];
   openModal(`<div class="mhead"><h2>Who's playing?</h2><button class="round" id="mx">✕</button></div>
-    <div class="mbody"><div class="profs">${list.map((x, i) => `<button class="prof ${x.id === p.active ? 'on' : ''}" data-p="${x.id}"><span style="background:${cols[i % cols.length]}">${esc((x.name || '?').slice(0, 1).toUpperCase())}</span><b>${esc(x.name)}</b>${x.id === p.active ? '<small>playing now</small>' : ''}</button>`).join('')}<button class="prof add" id="pAdd"><span>＋</span><b>Add profile</b></button></div>
+    <div class="mbody"><div class="profs">${list.map((x, i) => `<button class="prof ${x.id === p.active ? 'on' : ''}" data-p="${x.id}"><span style="background:${cols[i % cols.length]}">${x.pic ? `<img class="avimg" src="${esc(x.pic)}" alt="">` : esc((x.name || '?').slice(0, 1).toUpperCase())}</span><b>${esc(x.name)}</b>${x.id === p.active ? '<small>playing now</small>' : ''}</button>`).join('')}<button class="prof add" id="pAdd"><span>＋</span><b>Add profile</b></button></div>
       <p class="muted">Each profile has its own playtime, favourites, backlog, pins and home screen. Games, music and emulator saves are shared.</p>
-      <div class="toggle"><button class="btn small grey" id="pRen">Rename this profile</button>${list.length > 1 ? '<button class="btn small red" id="pDel">Delete this profile</button>' : ''}</div></div>`);
+      <div class="toggle"><button class="btn small grey" id="pPic">🖼 Change picture</button>${(list.find((x) => x.id === p.active) || {}).pic ? '<button class="btn small grey" id="pPicOff">Remove picture</button>' : ''}<button class="btn small grey" id="pRen">Rename this profile</button>${list.length > 1 ? '<button class="btn small red" id="pDel">Delete this profile</button>' : ''}</div></div>`);
   $('#mx').onclick = closeModal;
   const save = async (lst) => { S.config.profiles = lst; await window.api.saveConfig({ profiles: lst }); };
   $('#modalBox').querySelectorAll('.prof[data-p]').forEach((b) => (b.onclick = async () => { const id = b.dataset.p; closeModal(); if (id === p.active) return; await window.api.feat('profile', id); toast('Hi ' + (list.find((x) => x.id === id) || {}).name + '!'); }));
   $('#pAdd').onclick = () => namePrompt('New profile', '', async (n) => { const lst = list.slice(); if (!lst.some((x) => x.id === 'main')) lst.unshift({ id: 'main', name: S.config.profileName || 'Player 1' }); lst.push({ id: 'p' + Date.now().toString(36), name: n }); await save(lst); openProfiles(); });
+  // profile pictures: any picture on the PC, shrunk to a small square and kept in the launcher's folder
+  const setPic = async (pic) => { let lst = list.slice(); if (!lst.some((x) => x.id === p.active)) lst.push({ id: p.active, name: profileName() }); lst = lst.map((x) => (x.id === p.active ? { ...x, pic } : x)); await save(lst); if (typeof layRefresh === 'function') layRefresh(); openProfiles(); };
+  $('#pPic').onclick = async () => {
+    const f = await pickFile('image', 'Choose a profile picture'); if (!f) return openProfiles();
+    const d = await window.api.feat('file-data', f.path); if (!d) { toast('That picture is too big or not supported'); return openProfiles(); }
+    const im = new Image(); im.onload = async () => {
+      const c = document.createElement('canvas'); c.width = c.height = 256; const s = Math.min(im.naturalWidth, im.naturalHeight);
+      c.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
+      const out = await window.api.feat('save-data-file', c.toDataURL('image/jpeg', 0.9)); if (!out) return toast('Couldn’t save the picture');
+      await setPic(out.url); toast('Profile picture updated');
+    }; im.onerror = () => toast('That picture couldn’t be opened'); im.src = d;
+  };
+  { const po = $('#pPicOff'); if (po) po.onclick = () => setPic(null); }
   $('#pRen').onclick = () => namePrompt('Rename profile', (list.find((x) => x.id === p.active) || {}).name || '', async (n) => { S.config.activeProfile = p.active; S.config.profiles = list; await renameProfile(n); toast('Renamed to ' + n); openProfiles(); });
   const del = $('#pDel'); if (del) del.onclick = () => confirmModal('Delete this profile?', 'Its playtime, favourites and backlog are removed. Games, music and saves aren’t touched.', 'Delete', async () => { const r = await window.api.feat('profile-delete', p.active); if (r && r.list) S.config.profiles = r.list; toast(r ? 'Profile deleted. Hi ' + ((r.list || []).find((x) => x.id === r.active) || {}).name + '!' : 'Couldn’t delete it'); }, () => openProfiles());
 }
@@ -332,4 +345,35 @@ function openBacklogPick(g) {
     <p class="muted">Games you mark show up in the <b>Backlog</b> box on the home screen and in the library.</p></div>`);
   $('#mx').onclick = closeModal;
   $('#modalBox').querySelectorAll('[data-blp]').forEach((b) => (b.onclick = async () => { await setGame(g, { backlog: b.dataset.blp || null }); closeModal(); toast(b.dataset.blp ? 'Backlog: ' + blName(b.dataset.blp) : 'Backlog cleared'); rebuild(); if (typeof layRefresh === 'function') layRefresh(); }));
+}
+
+/* ---------------- Find all my games ---------------- */
+let finderOn = false;
+async function startFinder() {
+  if (finderOn) return finderPanel();
+  const r = await window.api.feat('find-games'); if (!r) return;
+  finderOn = true; finderPanel(); sndPlay('open');
+}
+function finderPanel(p) {
+  let el = $('#finderBar');
+  if (!el) { el = document.createElement('div'); el.id = 'finderBar'; el.innerHTML = '<div class="fb-spin"></div><div class="fb-t"><b>Finding your games…</b><span id="fbSub">Starting</span></div><button class="btn small grey" id="fbStop">Stop</button>'; document.body.appendChild(el); $('#fbStop').onclick = () => window.api.feat('find-games-stop'); }
+  if (p) $('#fbSub').textContent = `${p.games} found so far • ${p.dirs.toLocaleString()} folders checked`;
+}
+function finderEvent(d) {
+  if (d.running) { finderOn = true; return finderPanel(d); }
+  finderOn = false; const el = $('#finderBar'); if (el) el.remove();
+  if (!d.done) return;
+  // if Settings is open, add what was found to it too, so pressing Save there doesn't undo it
+  if (typeof draft !== 'undefined' && draft) {
+    draft.autoFolders = [...new Set([...(draft.autoFolders || []), ...(S.config.autoFolders || [])])];
+    const ids = new Set((draft.customGames || []).map((g) => g.id)); draft.customGames = [...(draft.customGames || []), ...(S.config.customGames || []).filter((g) => !ids.has(g.id))];
+    draft.systems = draft.systems || {}; for (const [k, v] of Object.entries(S.config.systems || {})) if (v && v.emulator && !(draft.systems[k] || {}).emulator) draft.systems[k] = { ...(draft.systems[k] || {}), emulator: v.emulator };
+    if (typeof drawTab === 'function' && modalOpen && $('#sbody')) drawTab();
+  }
+  const parts = [];
+  if (d.romFolders) parts.push(`${d.romFolders} new game folder${d.romFolders === 1 ? '' : 's'}`);
+  if (d.pc) parts.push(`${d.pc} PC game${d.pc === 1 ? '' : 's'}`);
+  if (d.emulators) parts.push(`${d.emulators} emulator${d.emulators === 1 ? '' : 's'}`);
+  sndPlay(parts.length ? 'launch' : 'back');
+  toast(parts.length ? `✓ Added ${parts.join(', ')}. New games are in their console boxes.` : d.cancelled ? 'Stopped looking for games' : '✓ Finished: everything was already in the launcher', 6000);
 }

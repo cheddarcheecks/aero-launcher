@@ -6,6 +6,7 @@ function rowItems(n, withStore = true, withLib = true) {
   const r = [];
   if (withStore && storeOn()) r.push(actItem('store'));
   r.push(...layRecent(n).map(gameItem));
+  r.push(...layCats());
   if (withLib) r.push(actItem('library'));
   return r;
 }
@@ -68,7 +69,7 @@ LAYOUTS.ps5 = {
     root.innerHTML = `<div class="p5">
       <div class="p5-top">
         <div class="p5-tabs"><span data-t="0" class="${st.tab === 0 ? 'on' : ''}">Games</span><span data-t="1" class="${st.tab === 1 ? 'on' : ''}">Media</span></div>
-        <div class="p5-right"><span class="p5-ic" data-k="search">${ico('search')}</span><span class="p5-ic" data-k="settings">${ico('settings')}</span><span class="p5-av" data-k="profile">${ico('user')}</span><span class="p5-clock">${layClock()}</span></div>
+        <div class="p5-right"><span class="p5-ic" data-k="search">${ico('search')}</span><span class="p5-ic" data-k="settings">${ico('settings')}</span><span class="p5-av" data-k="profile">${avIc()}</span><span class="p5-clock">${layClock()}</span></div>
       </div>
       <div class="p5-rowwrap"><div class="p5-row">${items.map((it, i) => `<div class="p5-t ${it.kind}" data-i="${i}">${tileInner(it)}</div>`).join('')}</div><div class="p5-tname"></div></div>
       <div class="p5-info"><div class="p5-ttl"></div><div class="p5-sub"></div>
@@ -164,7 +165,7 @@ LAYOUTS.ps4 = {
     const items = rowItems(16); c.sel = Math.min(c.sel, items.length - 1);
     root.innerHTML = `<div class="p4">
       <div class="p4-top"><div class="p4-icons">${this.topItems().map(([k, ic], i) => `<span class="p4-ic" data-k="${k}">${ico(ic)}${k === 'updates' && emuUpdateCount() ? '<i class="p4-dot">' + emuUpdateCount() + '</i>' : ''}</span>`).join('')}</div>
-        <div class="p4-user"><span class="p4-av">${ico('user')}</span>${esc(profileName())}</div><div class="p4-trophy">${ico('clock')} ${fmtTime(weekHours())} this week</div><div class="p4-clock">${layClock('ampm')}</div></div>
+        <div class="p4-user"><span class="p4-av">${avIc()}</span>${esc(profileName())}</div><div class="p4-trophy">${ico('clock')} ${fmtTime(weekHours())} this week</div><div class="p4-clock">${layClock('ampm')}</div></div>
       <div class="p4-rowwrap"><div class="p4-row">${items.map((it, i) => `<div class="p4-t ${it.kind}" data-i="${i}">${tileInner(it)}<div class="p4-start">${it.kind === 'game' ? 'Start' : 'Open'}</div></div>`).join('')}</div></div>
       <div class="p4-name"></div>
       <div class="p4-cards"></div>
@@ -243,11 +244,11 @@ LAYOUTS.switch = {
     const root = $('#lay'); const c = layTop(); const st = this.st;
     $('#layBg').innerHTML = layWallpaper('<div class="sw-bg"></div>');
     if (c.kind === 'library') { root.innerHTML = '<div class="sw sw-libwrap"></div>'; libDraw(root.firstChild, { cls: 'swlib', cols: 6 }); return; }
-    const items = layRecent(12).map(gameItem); items.push(actItem('library'));
+    const items = layRecent(12).map(gameItem); items.push(...layCats(), actItem('library'));
     c.sel = Math.min(c.sel, items.length - 1);
     const btns = this.btns(); this._items = items; this._btns = btns;
     root.innerHTML = `<div class="sw">
-      <div class="sw-top"><span class="sw-av">${ico('user')}</span><span class="sw-st"><span class="sw-clock">${layClock()}</span>${ico('wifi')}${ico('battery')}</span></div>
+      <div class="sw-top"><span class="sw-av">${avIc()}</span><span class="sw-st"><span class="sw-clock">${layClock()}</span>${ico('wifi')}${ico('battery')}</span></div>
       <div class="sw-name"></div>
       <div class="sw-rowwrap"><div class="sw-row">${items.map((it, i) => `<div class="sw-t ${it.kind}" data-i="${i}">${it.kind === 'act' ? `<div class="sw-all">${ico('grid')}<span>All Software</span></div>` : tileInner(it)}</div>`).join('')}${'<div class="sw-t empty"></div>'.repeat(Math.max(0, 5 - items.length))}</div></div>
       <div class="sw-btns">${btns.map((b, i) => `<div class="sw-b" data-b="${i}" style="--bc:${this.BTN_COL[b.act] || '#888'}">${ico(b.icon)}</div>`).join('')}</div>
@@ -311,11 +312,11 @@ LAYOUTS.xone = {
   draw() {
     const root = $('#lay'); const c = layTop(); const st = this.st;
     if (c.kind === 'library') { root.innerHTML = '<div class="xo xo-libwrap"></div>'; setHero($('#layBg'), null, { idle: layWallpaper('<div class="xo-idle"></div>') }); libDraw(root.firstChild, { cls: 'xolib', cols: 7 }); return; }
-    const items = layRecent(10).map(gameItem); c.sel = Math.min(c.sel, items.length - 1); this._items = items;
+    const items = layRecent(10).map(gameItem).concat(layCats()); c.sel = Math.min(c.sel, items.length - 1); this._items = items;
     const cards = [{ t: 'Browse your games', ic: 'library', act: 'library' }, { t: 'Customise your Home', ic: 'brush', act: 'layouts' }, storeOn() ? { t: 'Store', ic: 'store', act: 'store' } : { t: 'Stats', ic: 'trophy', act: 'stats' }, { t: 'Controllers', ic: 'pad', act: 'pad' }];
     this._cards = cards;
     root.innerHTML = `<div class="xo">
-      <div class="xo-top"><div class="xo-prof"><span class="xo-av">${ico('user')}</span><div><b>${esc(profileName())}</b><small>${ico('clock')} ${fmtTime(weekHours())} this week</small></div></div>
+      <div class="xo-top"><div class="xo-prof"><span class="xo-av">${avIc()}</span><div><b>${esc(profileName())}</b><small>${ico('clock')} ${fmtTime(weekHours())} this week</small></div></div>
         <div class="xo-icons">${this.topItems().map(([k, ic]) => `<span class="xo-ic" data-k="${k}">${ico(ic)}</span>`).join('')}</div>
         <div class="xo-st">${ico('battery')}<span class="xo-clock">${layClock('ampm')}</span></div></div>
       <div class="xo-rowwrap"><div class="xo-row">${items.map((it, i) => `<div class="xo-t" data-i="${i}">${tileInner(it)}<div class="xo-tn">${esc(itemName(it))}</div></div>`).join('')}</div></div>
