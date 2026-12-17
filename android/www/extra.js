@@ -160,6 +160,7 @@ const BL = [['', 'Not set'], ['playing', '▶ Playing'], ['finished', '✓ Finis
 {
   const _open = openGame; openGame = function (g) {
     _open(g);
+    pinButton(g);
     if (st.backlogOn === false) return;
     const box = $('#sheetBox'); if (!box) return;
     st.backlog = st.backlog || {};
@@ -295,3 +296,32 @@ function phoneProfile(id) {
 {
   const _ds2 = drawSettings; drawSettings = function () { _ds2(); const f = [...document.querySelectorAll('#setBody .sec h3')].find((h) => h.textContent === 'Features'); if (!f) return; f.parentElement.insertAdjacentHTML('beforeend', `<div class="row"><div><b>Session timer</b><span>When you come back from a long game, remind you how long you played</span></div><select class="f" id="xSess">${[[0, 'Off'], [30, '30 min'], [60, '1 hour'], [90, '1½ hours'], [120, '2 hours']].map(([v, t]) => `<option value="${v}" ${(+(st.sessionMins || 0)) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`); $('#xSess').onchange = (e) => { st.sessionMins = +e.target.value; save(); }; };
 }
+
+/* ---------- put a game on the phone's home screen ---------- */
+function coverData(g) {
+  // the shortcut icon is the game's cover (or the app's own icon for Android games)
+  return new Promise((res) => {
+    const src = g.pkg ? A.icon(g.pkg) : st.covers[g.id];
+    if (!src) return res('');
+    if (/^data:/.test(src)) return res(src);
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { try { const c = document.createElement('canvas'); const s = Math.min(512, Math.max(im.naturalWidth, im.naturalHeight)); const k = s / Math.max(im.naturalWidth, im.naturalHeight); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.9)); } catch { res(''); } };
+    im.onerror = () => res(''); im.src = src;
+  });
+}
+function pinButton(g) {
+  const S2 = window.AeroSys; if (!S2 || !S2.canPin || !S2.canPin()) return;
+  const row = document.querySelector('.gbtns'); if (!row || document.getElementById('gPin')) return;
+  row.insertAdjacentHTML('beforeend', '<button class="btn grey f" id="gPin" title="Add to home screen">📌 Home screen</button>');
+  document.getElementById('gPin').onclick = async () => { const ok = S2.pinGame(g.id, g.name, await coverData(g)); toast(ok ? 'Choose “Add” to put ' + g.name + ' on your home screen' : 'Your phone didn’t allow the shortcut'); };
+}
+function shortcutLaunch() {
+  const S2 = window.AeroSys; if (!S2 || !S2.takeLaunch) return;
+  const id = S2.takeLaunch(); if (!id) return;
+  const g = (id.startsWith('app:') ? androidGames() : games()).find((x) => x.id === id);
+  if (!g) return toast('That game isn’t on this phone any more');
+  snd('launch'); play(g);
+}
+setTimeout(shortcutLaunch, 600);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(shortcutLaunch, 150); });
+window.addEventListener('focus', () => setTimeout(shortcutLaunch, 150));

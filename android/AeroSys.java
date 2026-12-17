@@ -7,6 +7,15 @@ import android.os.BatteryManager;
 import android.os.Build;
 import android.os.PowerManager;
 import android.webkit.JavascriptInterface;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.drawable.Icon;
+import android.util.Base64;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
@@ -69,5 +78,55 @@ public class AeroSys {
         j.append("\"gpu\":").append(gpu).append(",\"gpuMhz\":").append(gclk);
         j.append('}');
         return j.toString();
+    }
+
+    /* ---------- game shortcuts on the phone's home screen ---------- */
+    static void setPending(Context c, String id) {
+        c.getSharedPreferences("aero", Context.MODE_PRIVATE).edit().putString("launch", id).putLong("launchT", System.currentTimeMillis()).apply();
+    }
+    @JavascriptInterface
+    public String takeLaunch() {
+        android.content.SharedPreferences p = ctx.getSharedPreferences("aero", Context.MODE_PRIVATE);
+        String id = p.getString("launch", "");
+        long t = p.getLong("launchT", 0);
+        if (id.length() > 0) p.edit().remove("launch").remove("launchT").apply();
+        return System.currentTimeMillis() - t < 60000 ? id : "";
+    }
+    @JavascriptInterface
+    public boolean canPin() {
+        ShortcutManager sm = ctx.getSystemService(ShortcutManager.class);
+        return sm != null && sm.isRequestPinShortcutSupported();
+    }
+    @JavascriptInterface
+    public boolean pinGame(String id, String name, String imageDataUrl) {
+        try {
+            ShortcutManager sm = ctx.getSystemService(ShortcutManager.class);
+            if (sm == null || !sm.isRequestPinShortcutSupported()) return false;
+            Intent i = new Intent(ctx, ShortcutActivity.class);
+            i.setAction(Intent.ACTION_VIEW);
+            i.putExtra("game", id);
+            String label = name == null || name.isEmpty() ? "Game" : name;
+            ShortcutInfo.Builder b = new ShortcutInfo.Builder(ctx, "g" + Integer.toHexString(id.hashCode()))
+                .setShortLabel(label.length() > 25 ? label.substring(0, 24) + "…" : label)
+                .setLongLabel(label)
+                .setIntent(i);
+            Bitmap bmp = null;
+            if (imageDataUrl != null && imageDataUrl.startsWith("data:")) {
+                byte[] raw = Base64.decode(imageDataUrl.substring(imageDataUrl.indexOf(',') + 1), Base64.DEFAULT);
+                bmp = BitmapFactory.decodeByteArray(raw, 0, raw.length);
+            }
+            if (bmp != null) {
+                // crop the middle of the cover to a square and give it the safe margin adaptive icons need
+                int s = Math.min(bmp.getWidth(), bmp.getHeight());
+                Rect src = new Rect((bmp.getWidth() - s) / 2, (bmp.getHeight() - s) / 4, (bmp.getWidth() - s) / 2 + s, (bmp.getHeight() - s) / 4 + s);
+                Bitmap out = Bitmap.createBitmap(432, 432, Bitmap.Config.ARGB_8888);
+                Canvas cv = new Canvas(out);
+                cv.drawBitmap(bmp, src, new Rect(0, 0, 432, 432), new Paint(Paint.FILTER_BITMAP_FLAG));
+                b.setIcon(Icon.createWithAdaptiveBitmap(out));
+            } else {
+                b.setIcon(Icon.createWithResource(ctx, ctx.getApplicationInfo().icon));
+            }
+            return sm.requestPinShortcut(b.build(), null);
+        } catch (Throwable t) { return false; }
     }
 }

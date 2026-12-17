@@ -30,8 +30,12 @@ brew install --cask aero-launcher
 - **13 home screen styles:** Aero Original, PS5, PS4, PS3, Switch, Xbox One, Xbox 360 and Wii styles, plus Game Shelf, Arcade Wheel, Minimal, Library Grid and Cinema. Each one has all the features, dark mode, its own sounds and start-up screen, and the same customisation as the console it's based on. (All logos are Aero's own; no console makers' logos, sounds or artwork are included.)
 - **Customise everything:** Settings → Home Screen. Colours, backgrounds (photo or video), tile size, animations, clock, button hints, sound packs or your own sounds, and "Save as my own layout".
 - **Music:** set a song for any game or box, use songs from your Music folder and Steam soundtracks you own automatically, play official soundtracks through Spotify (Premium), or turn on Aero's own royalty-free tunes.
-- **Controller first:** everything works with a DualSense, Xbox or 8BitDo controller. Hold **Select + Start** to close an emulated game and come back.
+- **Controller first:** everything works with a DualSense, Xbox or 8BitDo controller. Hold **Select + Start** to close an emulated game and come back. **Select + RB** takes a screenshot and **Select + LB** saves the last 30 seconds (through Xbox Game Bar).
 - **Store:** deals and prices from Steam, Epic, Microsoft Store and authorised sellers (Humble, Fanatical, Green Man Gaming…), plus the Game Pass catalogue. Buying always happens on the store's own site.
+- **Achievement pop-ups:** a small corner pop-up with a chime when you unlock a Steam or RetroAchievements achievement.
+- **Share layouts:** Settings → Home Screen → Share this layout saves an `.aerolayout` file (with your photo background and sounds) that anyone can import.
+- **Automatic updates:** Aero checks this repo for new versions and updates itself, keeping your settings and a backup of the old version.
+- **Phone:** the Android app can put any game on your phone's home screen (📌 Home screen on the game).
 - **More:** Pick a game for me, backlog (Playing / Finished / 100%), how long to beat, game news and update badges, session timer, profiles, save backups (OneDrive / Google Drive), virus checks with Microsoft Defender, emulator set-up guides, phone remote and an optional AI helper that runs on your own PC.
 
 Every feature can be turned off in Settings.

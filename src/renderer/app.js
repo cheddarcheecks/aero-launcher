@@ -849,7 +849,7 @@ $('#modal').addEventListener('mousedown', (e) => { if (e.target.id === 'modal') 
 
 /* ----- controller-friendly file browser ----- */
 let lastInput = 'kb';
-const KIND_EXT = {
+const KIND_EXT = { layout: ['aerolayout'],
   image: ['png', 'jpg', 'jpeg', 'webp', 'gif'], audio: ['mp3', 'ogg', 'wav', 'm4a', 'flac', 'opus', 'aac'], 'audio-multi': ['mp3', 'ogg', 'wav', 'm4a', 'flac', 'opus', 'aac'],
   media: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'mp4', 'webm', 'mov', 'm4v', 'mkv', 'ogv'], exe: ['exe', 'bat', 'cmd', 'lnk', 'url'],
 };
@@ -1821,10 +1821,15 @@ function drawTab() {
       <label class="toggle"><input type="checkbox" data-k="backlogOn" ${draft.backlogOn !== false ? 'checked' : ''}> Backlog (Playing, Finished, 100%…) on each game's info page and in the library</label>
       <label class="toggle"><input type="checkbox" data-k="hltbOn" ${draft.hltbOn !== false ? 'checked' : ''}> How long to beat, on each game's info page</label>
       <label class="toggle"><input type="checkbox" data-k="priceOn" ${draft.priceOn !== false ? 'checked' : ''}> Price check on PC games' info pages</label>
+      <label class="toggle"><input type="checkbox" data-k="achPopups" ${draft.achPopups !== false ? 'checked' : ''}> Achievement pop-ups while I play (Steam and RetroAchievements)</label>
+      <label class="toggle"><input type="checkbox" data-k="captureOn" ${draft.captureOn !== false ? 'checked' : ''}> Controller capture: <b>Select + RB</b> takes a screenshot, <b>Select + LB</b> saves the last 30 seconds <span class="muted">(uses Xbox Game Bar; turn on its background recording for clips)</span></label>
       <label class="toggle"><input type="checkbox" data-k="newsOn" ${draft.newsOn !== false ? 'checked' : ''}> Game news and update badges</label>
       <label class="toggle"><input type="checkbox" data-k="trailersOn" ${draft.trailersOn ? 'checked' : ''}> Play trailers when I sit on a Steam game, after <select data-k="trailerDelay">${[[1, '1 second'], [2, '2 seconds'], [4, '4 seconds']].map(([v, t]) => `<option value="${v}" ${(+(draft.trailerDelay || 2)) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="toggle"><input type="checkbox" data-k="trailerSound" ${draft.trailerSound ? 'checked' : ''}> Trailers with sound (box music fades out)</label>
       <div class="toggle">Session timer: remind me I've been playing every <select data-k="sessionMins">${[[0, 'Off'], [30, '30 minutes'], [45, '45 minutes'], [60, 'hour'], [90, '1½ hours'], [120, '2 hours']].map(([v, t]) => `<option value="${v}" ${(+(draft.sessionMins || 0)) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="section-h">Updates</div>
+      <label class="toggle"><input type="checkbox" data-k="autoUpdate" ${draft.autoUpdate !== false ? 'checked' : ''}> Check for new versions of Aero Launcher automatically</label>
+      <div class="toggle"><span id="verNow" class="muted" style="flex:1">Version…</span><button class="btn small" id="updNow">Check for updates</button></div>
       <div class="section-h">Profiles</div>
       <div class="toggle">Separate playtime, favourites and home screen for each person <button class="btn small" id="profBtn">Profiles</button></div>
       <label class="toggle"><input type="checkbox" data-k="padCloseCombo" ${draft.padCloseCombo !== false ? 'checked' : ''}> Hold <b>Select + Start</b> on the controller to close an emulated game and come back</label>
@@ -1868,6 +1873,7 @@ function drawTab() {
   if (S.platform && S.platform !== 'win32') b.querySelectorAll('[data-k="gamePassAll"], [data-k="xboxGames"], [data-k="padProfiles"], [data-k="gameFreeUp"], [data-k="gameBoost"], [data-k="browserShrink"], [data-k="padCloseCombo"], [data-k="wakeToLauncher"], #wakeBox, #ds4Box').forEach((e) => { const r = e.closest('.toggle, .row, .freeup') || e; r.style.display = 'none'; });
   b.querySelectorAll('[data-guide]').forEach((x) => (x.onclick = () => openEmuGuide(x.dataset.guide)));
   { const pb = $('#profBtn'); if (pb) pb.onclick = openProfiles; }
+  { const vn = $('#verNow'); if (vn) window.api.feat('version').then((v) => { vn.textContent = 'You have version ' + v; }); const un = $('#updNow'); if (un) un.onclick = async () => { toast('Checking for updates…'); const r = await window.api.feat('upd-check'); if (!r || !r.ok) toast('Couldn’t check for updates right now'); else if (r.newer) openUpdate(r); else toast('✓ You have the newest version (' + r.current + ')'); }; }
   if (tab === 'tools') fillAi();
   if (tab === 'tools') window.api.feat('sunshine').then((s) => { const e = $('#sunBox'); if (!e || !s) return;
     e.innerHTML = `<div class="section-h">Play PC games on your phone <small>Sunshine on this laptop + Moonlight on your phone, both free</small></div>
@@ -1929,7 +1935,7 @@ function setDraft(k, v) {
   if (k === 'musicVolume' && !audio.paused) audio.volume = v;
 }
 // settings added later; saved like the rest
-const EXTRA_KEYS = ['backToLauncher', 'padCloseCombo', 'storeOn', 'randomOn', 'randomBtn', 'randomFrom', 'backlogOn', 'hltbOn', 'priceOn', 'newsOn', 'trailersOn', 'trailerSound', 'trailerDelay', 'sessionMins', 'virusOn', 'virusDownloads', 'virusQuickHours', 'virusFullDays', 'musicMatchLocal', 'musicSteamOst', 'spotifyOst', 'musicGenerated', 'ytOst', 'aiOn'];
+const EXTRA_KEYS = ['backToLauncher', 'padCloseCombo', 'storeOn', 'randomOn', 'randomBtn', 'randomFrom', 'backlogOn', 'hltbOn', 'priceOn', 'newsOn', 'trailersOn', 'trailerSound', 'trailerDelay', 'sessionMins', 'virusOn', 'virusDownloads', 'virusQuickHours', 'virusFullDays', 'musicMatchLocal', 'musicSteamOst', 'spotifyOst', 'musicGenerated', 'ytOst', 'aiOn', 'achPopups', 'captureOn', 'autoUpdate'];
 async function saveSettings() {
   draft.franchises = draft.franchises.filter((f) => f.name && f.name.trim());
   draft.customGames = draft.customGames.filter((g) => g.name && g.target);
@@ -2140,6 +2146,7 @@ fit();
   scheduleMusic();
   window.api.onLibrary(onLibraryChanged);
   window.api.onCrashed(onCrashed);
+  window.api.onUpdate((d) => { if (d.info) { updBanner(d.info); } if (d.pct != null) { const e = $('#updPct'); if (e) e.textContent = d.pct + '%'; } });
   window.api.onVirus((d) => { if (d && d.result && d.result.ok && !d.result.clean) toast('⚠ Virus check: ' + (d.result.threats || []).join(', ') + ' found. ' + (d.result.note || ''), 7000); });
   window.api.onEmuUpdates((l) => { S.config.emuUpdates = { t: Date.now(), list: l || [] }; drawUpdateDot(); if (l && l.some((x) => x.update) && S.config.emuUpdateCheck !== false) toast('Emulator update ready • Settings → Storage & Updates'); });
   drawUpdateDot();

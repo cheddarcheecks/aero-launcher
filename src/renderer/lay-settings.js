@@ -60,7 +60,7 @@ function homeTabHTML() {
   if (base !== 'aero') h += `<div class="toggle">Background <button class="btn small" id="loWp">${o.wallpaper ? 'Change photo or video' : 'Choose a photo or video'}</button>${o.wallpaper ? '<button class="btn small grey" id="loWpClear">Use the style’s own</button>' : ''}</div>`;
   h += `<div class="toggle">Start-up screen <select data-lo="startup"><option value="launch" ${o.startup !== 'off' ? 'selected' : ''}>Show when Aero Launcher opens</option><option value="off" ${o.startup === 'off' ? 'selected' : ''}>Off</option></select><button class="btn small grey" id="loBoot">Watch it now</button></div>`;
   // ----- advanced -----
-  h += `<div class="toggle"><button class="btn small grey" id="loAdv">${homeAdv ? 'Hide advanced options' : 'Show advanced options'}</button><button class="btn small grey" id="loSaveAs">Save as my own layout</button>${id.startsWith('my-') ? '<button class="btn small red" id="loDelMine">Delete this layout</button>' : ''}<button class="btn small grey" id="loReset">Reset this style</button></div>`;
+  h += `<div class="toggle"><button class="btn small grey" id="loAdv">${homeAdv ? 'Hide advanced options' : 'Show advanced options'}</button><button class="btn small grey" id="loSaveAs">Save as my own layout</button><button class="btn small grey" id="loExport">Share this layout</button><button class="btn small grey" id="loImport">Import a layout</button>${id.startsWith('my-') ? '<button class="btn small red" id="loDelMine">Delete this layout</button>' : ''}<button class="btn small grey" id="loReset">Reset this style</button></div>`;
   if (homeAdv && base !== 'aero') {
     h += `<div class="toggle">Tile size <select data-lo="tile">${[['s', 'Small'], ['m', 'Normal'], ['l', 'Large']].map(([v, t]) => `<option value="${v}" ${(o.tile || 'm') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <div class="toggle">Animations <select data-lo="motion">${[['normal', 'Normal'], ['calm', 'Slower and calmer'], ['off', 'Off']].map(([v, t]) => `<option value="${v}" ${(o.motion || 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
@@ -93,6 +93,8 @@ function wireHome(b) {
   on('loWpClear', async () => { await setLayOpt('wallpaper', ''); redraw(); });
   on('loBoot', () => { closeModal(); setTimeout(() => layStartup(true), 200); });
   on('loAdv', () => { homeAdv = !homeAdv; redraw(); });
+  on('loExport', exportLayout);
+  on('loImport', importLayout);
   on('sndAdv', () => { homeAdv = !homeAdv; redraw(); });
   on('loAccClear', async () => { await setLayOpt('accent', ''); redraw(); });
   on('loProfSave', async () => { const v = ($('#loProf').value || '').trim().slice(0, 24); await saveLay({ profileName: v }); toast('Profile name saved'); });

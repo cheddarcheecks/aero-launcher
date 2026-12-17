@@ -279,3 +279,48 @@ async function aiDo(a) {
   else if (a.do === 'openGuide' && a.system) openEmuGuide(a.system);
   else if (a.do === 'openSettings') { tab = a.tab || 'general'; openSettings(); }
 }
+
+/* ---------------- Auto-updates ---------------- */
+function updBanner(info) {
+  if (document.getElementById('updBar') || !info || !info.newer) return;
+  const b = document.createElement('button'); b.id = 'updBar'; b.innerHTML = `⬆ Aero Launcher ${esc(info.latest)} is ready <b>Update</b>`;
+  b.onclick = () => openUpdate(info); document.body.appendChild(b);
+}
+function openUpdate(info) {
+  openModal(`<div class="mhead"><h2>Update Aero Launcher</h2><button class="round" id="mx">✕</button></div>
+    <div class="mbody"><p><b>Version ${esc(info.latest)}</b> is ready (you have ${esc(info.current)}).</p>${info.notes ? `<p class="muted">${esc(info.notes)}</p>` : ''}
+      <p class="muted">Your games, music, covers and settings all stay. The current version is backed up first, so it can be put back.</p>
+      <p id="updSt"></p></div>
+    <div class="mfoot"><button class="btn grey" data-nav id="updLater">Later</button><button class="btn" data-nav id="updGo">Download and restart</button></div>`);
+  $('#mx').onclick = closeModal; $('#updLater').onclick = closeModal;
+  $('#updGo').onclick = async () => {
+    const st = $('#updSt'); st.innerHTML = 'Downloading… <span id="updPct">0%</span>'; $('#updGo').disabled = true;
+    const r = await window.api.feat('upd-download');
+    if (!r || !r.ok) { st.textContent = (r && r.error) || 'The download didn’t work. Try again later.'; $('#updGo').disabled = false; return; }
+    st.textContent = 'Restarting…'; setTimeout(() => window.api.feat('upd-restart'), 600);
+  };
+}
+
+/* ---------------- Share layouts ---------------- */
+async function exportLayout() {
+  const e = layEntry(curLayId()); const keep = L.id; L.id = curLayId(); const opts = { ...layOpts() }; L.id = keep;
+  for (const k of Object.keys(LAY_COMMON)) if (opts[k] === LAY_COMMON[k]) delete opts[k];
+  // a photo background goes inside the file so it works on other PCs (videos are too big and are left out)
+  if (opts.wallpaper) { if (opts.wallpaperVideo) { delete opts.wallpaper; delete opts.wallpaperVideo; } else { const d = await window.api.feat('file-data', opts.wallpaper); if (d) opts.wallpaper = d; else delete opts.wallpaper; } }
+  const sounds = {}; for (const [k, f] of Object.entries(S.config.soundFiles || {})) { const d = await window.api.feat('file-data', f); if (d) sounds[k] = d; }
+  const file = { aeroLayout: 1, name: e.name || LAYOUTS[e.base].name, base: e.base, opts, soundPack: S.config.soundPack || 'auto', sounds };
+  const out = await window.api.feat('layout-export', file);
+  if (out) toast('Saved — send ' + fileName(out) + ' to anyone with Aero Launcher', 4500);
+}
+async function importLayout() {
+  const f = await pickFile('layout', 'Choose an .aerolayout file'); if (!f) return;
+  const j = await window.api.feat('layout-read', f.path);
+  if (!j || !j.aeroLayout || !LAYOUTS[j.base]) return toast('That isn’t an Aero layout file');
+  const opts = { ...(j.opts || {}) };
+  if (opts.wallpaper && /^data:/.test(opts.wallpaper)) { const s2 = await window.api.feat('save-data-file', opts.wallpaper); if (s2) opts.wallpaper = s2.url; else delete opts.wallpaper; }
+  const m = { id: 'my-' + Date.now().toString(36), name: String(j.name || 'Imported layout').slice(0, 40), base: j.base, opts };
+  const patch = { myLayouts: [...(S.config.myLayouts || []), m], layout: m.id };
+  if (j.sounds && Object.keys(j.sounds).length) { const sf = {}; for (const [k, d] of Object.entries(j.sounds)) { const s2 = await window.api.feat('save-data-file', d); if (s2) sf[k] = s2.path; } patch.soundFiles = sf; }
+  if (j.soundPack) patch.soundPack = j.soundPack;
+  await saveLay(patch); toast('Added “' + m.name + '”'); tab = 'home'; openSettings();
+}

@@ -15,6 +15,8 @@ const more = require('./more');
 const padcombo = require('./padcombo');
 const feat = require('./features');
 const ai = require('./ai');
+const x2 = require('./extras2');
+const crypto = require('crypto');
 
 const DEFAULT_FRANCHISES = [
   ['Grand Theft Auto', 'grand theft auto, gta'], ['Mario', 'mario'], ['Zelda', 'zelda'], ['Pokemon', 'pokemon'],
@@ -337,7 +339,11 @@ async function launch(id, opts = {}) {
     if (watch.pid || (watch.dirs && watch.dirs.length)) playtime.start(g, watch);
     startSessionTimer(g);
     // emulators: hold Select + Start to close the game and come back to the launcher
-    if (g.source === 'rom' && r.pid && cfg.padCloseCombo !== false) padcombo.start(() => closeRunningEmulators());
+    if ((g.source === 'rom' && r.pid && cfg.padCloseCombo !== false) || cfg.captureOn !== false) padcombo.start((k) => {
+      if (k === 'combo') { if (cfg.padCloseCombo !== false && playtime.active().some((a) => (library.find((x) => x.id === a.id) || {}).source === 'rom')) closeRunningEmulators(); }
+      else if (cfg.captureOn !== false && x2.capture(k === 'clip' ? 'clip' : 'shot')) achPopup({ title: k === 'clip' ? 'Clip saved' : 'Screenshot saved', sub: k === 'clip' ? 'The last 30 seconds (if Game Bar background recording is on)' : 'Find it in Aero Launcher → Screenshots', kind: 'capture' });
+    });
+    if (cfg.achPopups !== false) achWatch.start(g);
     const sys = allSystems().find((s) => s.id === g.system);
     discord.set({ details: g.name, state: g.system === 'steam' ? 'Steam' : sys ? sys.name : 'PC', timestamps: { start: Date.now() } });
   }
@@ -444,6 +450,39 @@ function ytMusicStop() { ytmFor = null; if (ytm && !ytm.isDestroyed()) { try { y
 const spotifyApi = new feat.Spotify(require('electron').net, { get: () => cfg.spotifyTok || null, set: (t) => { cfg.spotifyTok = t; saveCfg(); } });
 
 function aiContext() { return ai.context({ systems: allSystems(), library, cfg, downloads: app.getPath('downloads') }); }
+
+/* ---------- achievement pop-ups (and capture notices): a small corner window over the game ---------- */
+const achWatch = new x2.AchWatch(async (g) => {
+  const net = require('electron').net;
+  if (g.source === 'steam' && g.appid) return extras.achievements(net, steamPath, g.appid);
+  if (g.source === 'rom' && cfg.raUser && cfg.raKey) return social.raProgress(net, cfg.raUser, cfg.raKey, g, path.join(app.getPath('userData'), 'info'));
+  return null;
+}, (g, a, r) => achPopup({ title: a.name, sub: a.desc, icon: a.icon, game: g.name, count: `${r.done}/${r.total}`, kind: 'ach' }));
+let popWins = [];
+function achPopup(d) {
+  try {
+    const { screen } = require('electron');
+    const wa = screen.getPrimaryDisplay().workArea; const W = 420, H = 104;
+    const slot = popWins.filter((w) => !w.isDestroyed()).length;
+    const pw = new BrowserWindow({ width: W, height: H, x: wa.x + wa.width - W - 24, y: wa.y + wa.height - H - 24 - slot * (H + 12), frame: false, transparent: true, resizable: false, movable: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, show: false, webPreferences: { contextIsolation: true, sandbox: true } });
+    pw.setAlwaysOnTop(true, 'screen-saver'); pw.setIgnoreMouseEvents(true);
+    pw.loadFile(path.join(__dirname, 'renderer', 'popup.html'), { query: { d: JSON.stringify({ ...d, theme: cfg.theme, pack: cfg.soundPack || '', vol: cfg.sounds === false ? 0 : (cfg.soundVolume ?? 0.8) }) } });
+    pw.once('ready-to-show', () => pw.showInactive());
+    popWins.push(pw);
+    setTimeout(() => { try { pw.destroy(); } catch {} popWins = popWins.filter((w) => w !== pw); }, 7000);
+  } catch {}
+}
+
+/* ---------- auto-updates ---------- */
+let updInfo = null;
+async function updCheck(force) {
+  if (process.env.LAUNCHER_MOCK) return null;
+  if (!force && (cfg.autoUpdate === false || Date.now() - (cfg.updCheckedT || 0) < 6 * 3600e3)) return updInfo;
+  updInfo = await x2.checkUpdate(require('electron').net, app.getVersion());
+  cfg.updCheckedT = Date.now(); saveCfg();
+  if (updInfo && updInfo.newer && win && !win.isDestroyed()) win.webContents.send('update', updInfo);
+  return updInfo;
+}
 
 /* ---------- profiles ---------- */
 function setProfile(id) {
@@ -558,7 +597,8 @@ const playtime = new extras.Playtime((g, secs, seen) => {
   } catch {}
   saveCfg();
   discord.set(null);
-  if (!playtime.active().some((a) => (library.find((x) => x.id === a.id) || {}).source === 'rom')) padcombo.stop();
+  achWatch.stop(game.id);
+  if (!playtime.active().length || (cfg.captureOn === false && !playtime.active().some((a) => (library.find((x) => x.id === a.id) || {}).source === 'rom'))) padcombo.stop();
   // back to the launcher when the game closes (not when another game is still running)
   if (seen && cfg.backToLauncher !== false && !playtime.active().some((a) => a.seen)) bringBackLauncher();
   if (win && !win.isDestroyed()) win.webContents.send('played', { id: g.id, secs, playtime: (cfg.games[g.id] || {}).playtime || 0, playLog: cfg.playLog, resume: (cfg.games[g.id] || {}).resume || null });
@@ -759,7 +799,7 @@ app.whenReady().then(async () => {
   covers.init(app.getPath('userData'));
   const scanP = scanAll();
   if (process.platform === 'darwin') { try { app.dock && app.dock.setIcon(path.join(__dirname, '..', 'build', 'icon.png')); } catch {} }
-  scanP.then(() => { watchDownloads(); setTimeout(() => autoMusic().catch(() => {}), 20000); setTimeout(virusTick, 120000); }).catch(() => {});
+  scanP.then(() => { setTimeout(() => updCheck().catch(() => {}), 30000); watchDownloads(); setTimeout(() => autoMusic().catch(() => {}), 20000); setTimeout(virusTick, 120000); }).catch(() => {});
 
   ipcMain.handle('get-state', async () => { await scanP; return { ...stateForRenderer(), mock: !!process.env.LAUNCHER_MOCK }; });
   ipcMain.handle('rescan', async () => { covers.clearMisses(); emuCache = null; await scanAll(); lastScan = Date.now(); setupWatchers(); return stateForRenderer(); });
@@ -788,6 +828,7 @@ app.whenReady().then(async () => {
     if (kind === 'image') opts.filters = [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }];
     if (kind === 'media') opts.filters = [{ name: 'Photos & videos', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'mp4', 'webm', 'mov', 'm4v', 'mkv', 'ogv'] }];
     if (kind === 'audio-multi') { opts.properties = ['openFile', 'multiSelections']; opts.filters = [{ name: 'Music', extensions: ['mp3', 'ogg', 'wav', 'm4a', 'flac', 'opus', 'aac'] }]; }
+    if (kind === 'layout') opts.filters = [{ name: 'Aero layout', extensions: ['aerolayout'] }];
     if (kind === 'audio') opts.filters = [{ name: 'Music', extensions: ['mp3', 'ogg', 'wav', 'm4a', 'flac', 'opus', 'aac'] }];
     const r = await dialog.showOpenDialog(win, opts);
     if (r.canceled || !r.filePaths[0]) return null;
@@ -907,6 +948,14 @@ app.whenReady().then(async () => {
       case 'sunshine': { const p = [path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Sunshine', 'sunshine.exe')]; const exe = p.find((x) => fs.existsSync(x)); let inst = null; try { inst = fs.readdirSync(path.join(app.getPath('downloads'), 'Game Launcher')).find((f) => /^Sunshine.*\.msi$/i.test(f)); } catch {} return { installed: !!exe, installer: inst ? path.join(app.getPath('downloads'), 'Game Launcher', inst) : null }; }
       case 'sunshine-open': shell.openExternal('https://localhost:47990'); return true;
       case 'sunshine-install': if (a && /\.msi$/i.test(a) && fs.existsSync(a)) { shell.openPath(a); return true; } return false;
+      case 'upd-check': return updCheck(true);
+      case 'upd-download': { const info = updInfo || await updCheck(true); if (!info || !info.newer) return { ok: false, error: 'You’re already on the newest version.' }; return x2.downloadUpdate(require('electron').net, info, app.getAppPath(), (p) => { if (win && !win.isDestroyed()) win.webContents.send('update-progress', p); }); }
+      case 'upd-restart': if (fs.existsSync(app.getAppPath() + '.update')) { x2.applyUpdateAndRestart(app, app.getAppPath()); return true; } return false;
+      case 'version': return app.getVersion();
+      case 'layout-export': { const r = await dialog.showSaveDialog(win, { title: 'Save your layout', defaultPath: path.join(app.getPath('documents'), (String(a.name || 'My layout').replace(/[^\w .-]/g, '') || 'My layout') + '.aerolayout'), filters: [{ name: 'Aero layout', extensions: ['aerolayout'] }] }); if (r.canceled || !r.filePath) return false; fs.writeFileSync(r.filePath, JSON.stringify(a, null, 1)); return r.filePath; }
+      case 'layout-read': { try { const t = fs.readFileSync(a, 'utf8'); if (t.length > 25e6) return null; return JSON.parse(t); } catch { return null; } }
+      case 'file-data': { try { if (/^file:/.test(a)) a = require('url').fileURLToPath(String(a).split('?')[0]); const st = fs.statSync(a); if (st.size > 8e6) return null; const ext = path.extname(a).slice(1).toLowerCase(); const mime = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav' }[ext]; if (!mime) return null; return `data:${mime};base64,` + fs.readFileSync(a).toString('base64'); } catch { return null; } }
+      case 'save-data-file': { try { const m = String(a).match(/^data:([\w/+-]+);base64,(.+)$/); if (!m) return null; const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav' }[m[1]]; if (!ext) return null; const dir = path.join(app.getPath('userData'), 'imported'); fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, crypto.randomBytes(6).toString('hex') + '.' + ext); fs.writeFileSync(f, Buffer.from(m[2], 'base64')); return { path: f, url: require('url').pathToFileURL(f).href }; } catch { return null; } }
       case 'ai-status': return { on: !!cfg.aiOn, ...(await ai.status()) };
       case 'ai-pull': return ai.pull((p) => { if (win && !win.isDestroyed()) win.webContents.send('ai-progress', p); });
       case 'ai-chat': { if (!cfg.aiOn) return { ok: false, error: 'Turn the AI helper on first.' }; return ai.chat(a || [], aiContext(), (t) => { if (win && !win.isDestroyed()) win.webContents.send('ai-token', t); }); }

@@ -1,8 +1,8 @@
 cask "aero-launcher" do
   arch arm: "AppleSilicon", intel: "Intel"
-  version "2.0.0"
-  sha256 arm:   "ea9df00860783cd1d3b370720743ca18b40a8cd7fb98eaea0b3c2a521ecc3520",
-         intel: "2f1636d2f81c4bf8a59a47c7714a77344f461bf1803efb729bc7840ee2d0b23f"
+  version "2.1.0"
+  sha256 arm:   "37b1ffe2feca836018333b62cf875e4c87f1a46925390b0253a02cf3d1d84ea0",
+         intel: "763a6b0cfa23ca74e0e8e36fd23b1c21d21b7b458e24eefe52889f5230319b7b"
 
   url "https://github.com/cheddarcheecks/aero-launcher/releases/download/v#{version}/Aero-Launcher-Mac-#{arch}.zip"
   name "Aero Launcher"

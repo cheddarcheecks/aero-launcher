@@ -1,5 +1,6 @@
-// Controller shortcut while an emulator is running: hold Select (Back / Share / -) + Start (Menu / Options / +)
-// for about a second and a half to close the emulator and go straight back to Aero Launcher.
+// Controller shortcuts while a game is running:
+//  hold Select + Start (emulators only) to close the game and go back to Aero Launcher,
+//  Select + RB to take a screenshot, Select + LB to save the last 30 seconds as a clip.
 // Windows hides the controller from the launcher while a game has focus, so this reads it through XInput instead.
 // XInput sees Xbox controllers, and PlayStation / Switch controllers through Steam Input or DS4Windows.
 const { spawn } = require('child_process');
@@ -25,11 +26,14 @@ public static class AeroPad {
   }
 }
 "@
-$held = 0
+$held = 0; $cool = 0
 while ($true) {
   $b = [AeroPad]::Buttons()
+  if ($cool -gt 0) { $cool-- }
   if (($b -band 0x0030) -eq 0x0030) { $held++ } else { $held = 0 }
   if ($held -ge 15) { [Console]::Out.WriteLine('COMBO'); [Console]::Out.Flush(); $held = -30 }
+  elseif ($cool -eq 0 -and ($b -band 0x0220) -eq 0x0220) { [Console]::Out.WriteLine('SHOT'); [Console]::Out.Flush(); $cool = 15 }
+  elseif ($cool -eq 0 -and ($b -band 0x0120) -eq 0x0120) { [Console]::Out.WriteLine('CLIP'); [Console]::Out.Flush(); $cool = 30 }
   Start-Sleep -Milliseconds 100
 }
 `;
@@ -44,7 +48,7 @@ function start(cb) {
     let buf = '';
     proc.stdout.on('data', (d) => {
       buf += d; let i;
-      while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line === 'COMBO' && onCombo) onCombo(); }
+      while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (onCombo && /^(COMBO|SHOT|CLIP)$/.test(line)) onCombo(line.toLowerCase()); }
     });
     proc.on('exit', () => { proc = null; });
   } catch { proc = null; }
