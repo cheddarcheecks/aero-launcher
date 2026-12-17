@@ -129,4 +129,32 @@ public class AeroSys {
             return sm.requestPinShortcut(b.build(), null);
         } catch (Throwable t) { return false; }
     }
+
+    /* ---------- your own cover pictures ---------- */
+    static void setPicked(Context c, String v) { c.getSharedPreferences("aero", Context.MODE_PRIVATE).edit().putString("picked", v).apply(); }
+    @JavascriptInterface
+    public void pickImage() {
+        ctx.getSharedPreferences("aero", Context.MODE_PRIVATE).edit().remove("picked").apply();
+        Intent i = new Intent(ctx, PickActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ctx.startActivity(i);
+    }
+    @JavascriptInterface
+    public String takePicked() {
+        android.content.SharedPreferences p = ctx.getSharedPreferences("aero", Context.MODE_PRIVATE);
+        String v = p.getString("picked", "");
+        if (v.length() > 0) p.edit().remove("picked").apply();
+        return v;
+    }
+    @JavascriptInterface
+    public void deleteCover(String url) {
+        try { if (url != null && url.contains("/mycovers/")) new java.io.File(android.net.Uri.parse(url).getPath()).delete(); } catch (Throwable t) {}
+    }
+    /* a message that also shows on top of a game (used for the low battery warning) */
+    @JavascriptInterface
+    public void nativeToast(final String msg) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() {
+            android.widget.Toast.makeText(ctx.getApplicationContext(), msg, android.widget.Toast.LENGTH_LONG).show();
+        } });
+    }
 }

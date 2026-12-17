@@ -87,7 +87,7 @@ function mix(hex, to, t) { const h = (x) => { x = x.replace('#', ''); if (x.leng
 function buildBoxes() {
   const G = games(), AG = androidGames(), all = [...G, ...AG];
   const out = [];
-  const recent = all.filter((g) => g.last).sort((a, b) => b.last - a.last).slice(0, 6);
+  const recent = all.filter((g) => g.last).sort((a, b) => b.last - a.last).slice(0, st.recentMax ?? 6);
   if (recent.length) out.push({ key: 'recent', name: 'Continue Playing', label: 'CONTINUE', games: recent });
   const favs = all.filter((g) => g.fav);
   if (favs.length) out.push({ key: 'fav', name: 'Favourites', label: 'FAVOURITES', games: favs });
@@ -102,7 +102,7 @@ function boxHTML(b) {
   const [ca, cb] = boxTheme(b);
   const count = `${b.games.length} game${b.games.length === 1 ? '' : 's'}`;
   if (b.sys && b.sys.photo) return `<div class="studio"><img src="consoles/${b.sys.photo}.jpg"></div><div class="band" style="background:linear-gradient(180deg,${ca},${cb})"><b style="font-size:${nameSize(b.name)}cqw">${esc(b.name)}</b><span>${count}</span></div>`;
-  const tiles = b.games.slice(0, 4).map((g) => `<div class="t" data-cv="${esc(g.id)}">${g.pkg ? `<img src="${A.icon(g.pkg)}">` : `<span>${esc(g.name)}</span>`}</div>`).join('');
+  const tiles = b.games.slice(0, 4).map((g) => `<div class="t" ${st.boxStyle === 'names' ? '' : `data-cv="${esc(g.id)}"`}>${g.pkg ? `<img src="${A.icon(g.pkg)}">` : `<span>${esc(g.name)}</span>`}</div>`).join('');
   return `<div class="coll n${Math.min(4, b.games.length)}" style="background:linear-gradient(160deg,${ca},${cb})">${tiles}</div><div class="shade"></div><div class="bname" style="font-size:${nameSize(b.name)}cqw">${esc(b.name)}</div><div class="bcount">${count}</div>`;
 }
 function drawShelf() {
@@ -225,7 +225,17 @@ function Emulators(apk, sys) { return (apk.systems || '').split(',').includes(sy
 function play(g) {
   st.recent[g.id] = Date.now(); save();
   closeSheet();
-  try { const b = JSON.parse(A.battery()); if (st.batteryWarn !== false && b.level != null && b.level <= 20 && !b.charging) toast(`🔋 Battery at ${b.level}%: plug in for a long session (games slow down on low battery)`, 4500); } catch {}
+  let low = null; try { const b = JSON.parse(A.battery()); if (st.batteryWarn !== false && b.level != null && b.level <= 20 && !b.charging) low = b.level; } catch {}
+  if (low != null && !play.warned) {
+    // shown as a phone message too, so it stays on screen over the game, and the game waits a moment so it can be read
+    const msg = `🔋 Battery at ${low}%: plug in for a long session (games slow down on low battery)`;
+    toast(msg, 3000); try { window.AeroSys && AeroSys.nativeToast(msg); } catch {}
+    play.warned = true; setTimeout(() => { play.warned = false; }, 60000);
+    return setTimeout(() => startGame(g), 1800);
+  }
+  startGame(g);
+}
+function startGame(g) {
   launching = { id: g.id, t: Date.now() };
   if (g.pkg) { A.launchApp(g.pkg); return; }
   const emu = emuChoice(g.system);
@@ -469,8 +479,10 @@ function drawSettings() {
       <label class="row f"><div><b>"It crashed" helper</b><span>If a game closes within 30 seconds, offer to try again or another emulator</span></div><input type="checkbox" id="sCrash" ${st.crashHelper !== false ? 'checked' : ''}></label>
     </div>
     <div class="sec"><h3>Look</h3>
-      <div class="seg"><button class="f ${st.theme === 'dark' ? 'on' : ''}" data-theme="dark">☾ Dark</button><button class="f ${st.theme === 'light' ? 'on' : ''}" data-theme="light">☀ Light</button></div>
-      <div class="seg"><button class="f ${st.boxStyle !== 'names' ? 'on' : ''}" data-bs="covers">🖼 Game covers</button><button class="f ${st.boxStyle === 'names' ? 'on' : ''}" data-bs="names">▭ Matching boxes</button></div>
+      <div class="row"><div><b>Game boxes show</b><span>Cover art, or every game in the same plain box with just its name</span></div></div>
+      <div class="seg"><button class="f ${st.boxStyle !== 'names' ? 'on' : ''}" data-bs="covers">🖼 Cover art</button><button class="f ${st.boxStyle === 'names' ? 'on' : ''}" data-bs="names">▭ Names only</button></div>
+      <div class="row"><div><b>Continue Playing</b><span>How many recent games it keeps</span></div><select class="f" id="sRecent">${[[0, 'Hide it'], [3, '3 games'], [6, '6 games'], [10, '10 games']].map(([v, t]) => `<option value="${v}" ${(st.recentMax ?? 6) === v ? 'selected' : ''}>${t}</option>`).join('')}</select><button class="btn grey f" id="sRecentClr">Clear</button></div>
+      <p class="muted">Light and dark mode are under Home screen style at the top.</p>
     </div>
     <div class="sec"><h3>Laptop</h3><div class="row"><div><b>${st.pc ? 'Connected to ' + esc(st.pc.host) : 'Not connected'}</b><span>Use the PC tab to browse and start games on your laptop</span></div>${st.pc && st.pc.wake ? '<button class="btn f" id="sWake">⏻ Wake</button>' : ''}${st.pc ? '<button class="btn grey f" id="sForget">Forget</button>' : ''}</div></div>
     <p class="muted center">Aero Launcher for Android • console photos from Wikimedia Commons • covers from libretro and GameTDB</p>`;
@@ -478,8 +490,9 @@ function drawSettings() {
   $('#sScan').onclick = () => { $('#scanProg').textContent = 'Scanning…'; scan(true); };
   document.querySelectorAll('[data-sys]').forEach((sl) => (sl.onchange = () => { st.emu[sl.dataset.sys] = sl.value; save(); toast('Saved'); }));
   document.querySelectorAll('[data-apk]').forEach((b) => (b.onclick = () => A.installApk(notInstalled[+b.dataset.apk].path)));
-  document.querySelectorAll('[data-theme]').forEach((b) => (b.onclick = () => { st.theme = b.dataset.theme; save(); applyTheme(); drawSettings(); }));
-  document.querySelectorAll('[data-bs]').forEach((b) => (b.onclick = () => { st.boxStyle = b.dataset.bs; save(); drawSettings(); }));
+  document.querySelectorAll('[data-bs]').forEach((b) => (b.onclick = () => { st.boxStyle = b.dataset.bs; save(); drawShelf(); drawSettings(); setTimeout(() => { const e = document.querySelector(`[data-bs="${b.dataset.bs}"]`); e && e.focus(); }, 30); toast(st.boxStyle === 'names' ? 'Games now show their names in matching boxes' : 'Games now show their cover art'); }));
+  $('#sRecent').onchange = (e) => { st.recentMax = +e.target.value; save(); drawShelf(); };
+  $('#sRecentClr').onclick = () => { st.recent = {}; save(); drawShelf(); toast('Continue Playing cleared'); };
   const sw = $('#sWake'); if (sw) sw.onclick = () => { A.wol(st.pc.wake.mac, st.pc.wake.broadcast || '255.255.255.255'); toast('Wake signal sent to your laptop'); };
   document.querySelectorAll('[data-lo]').forEach((b) => (b.onclick = () => { const a = leftoverApks()[+b.dataset.lo]; if (!confirm(`Delete ${a.path.split('/').pop()}? ${a.name} stays installed.`)) return; if (A.deleteApk(a.path)) { st.apks = st.apks.filter((x) => x.path !== a.path); save(); toast('Deleted'); } else toast("Couldn't delete it"); drawSettings(); }));
   document.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => A.openUrl(st.emuUp.list[+b.dataset.up].page)));

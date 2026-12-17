@@ -132,3 +132,21 @@ body.S-xone .tab.on { background: #107c10; color: #fff; }
 body.light.S-switch #logo, body.light.S-x360 #logo, body.light.S-wii #logo, body.light.S-shelf #logo { filter: invert(1) hue-rotate(180deg) saturate(1.4); }
 .paichat { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow: auto; margin: 8px 0; }
 .paim { padding: 8px 12px; border-radius: 12px; font-size: 14px; max-width: 88%; } .paim.user { align-self: flex-end; background: #2aa7e0; color: #fff; } .paim.assistant { background: rgba(127,127,127,.18); }
+/* start-up screens that were missing their background */
+.b3 { position: absolute; inset: 0; background: linear-gradient(170deg, var(--a), var(--b) 75%); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.bsh { position: absolute; inset: 0; background: radial-gradient(1000px 700px at 50% 30%, #fbf6ee, #c9b393); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+/* light mode on the dark styles, and dark mode on Game Shelf, so writing is always readable */
+body.light.S-ps5 #bg { background: radial-gradient(120% 80% at 70% 20%, #ffffff, #e3e9f5 55%, #c9d4ea); }
+body.light.S-ps4 #bg { background: radial-gradient(130% 90% at 30% 0%, #f2f7ff, #c7d9f6); }
+body.light.S-ps3 #bg { background: linear-gradient(170deg, #fbeaf4, #e4b6d1 75%); }
+body.light.S-xone #bg { background: radial-gradient(120% 90% at 60% 20%, #ffffff, #e6ebf0 55%, #cfd7e0); }
+body.light.S-wheel #bg { background: radial-gradient(circle at 30% 50%, #f1e8ff, #cdbbe9); }
+body.light.S-minimal #bg { background: #f4f4f5; } body.light.S-grid #bg { background: #eef0f3; } body.light.S-cinema #bg { background: linear-gradient(160deg, #f7ece8, #e2d6d2 60%); }
+body.dark.S-shelf #bg { background: radial-gradient(120% 80% at 50% 0%, #4a3b2c, #17120d); }
+body.light.S-ps4 #bg::before, body.light.S-ps3 #bg::before { border-top-color: rgba(0,0,0,.12); }
+body.light.S-ps5 #logo, body.light.S-ps4 #logo, body.light.S-ps3 #logo, body.light.S-xone #logo, body.light.S-wheel #logo, body.light.S-minimal #logo, body.light.S-grid #logo, body.light.S-cinema #logo { filter: invert(1) hue-rotate(180deg) saturate(1.4); }
+body.dark.S-shelf #logo, body.dark.S-switch #logo, body.dark.S-x360 #logo, body.dark.S-wii #logo { filter: none; }
+/* backlog badges */
+.blb { position: absolute; left: 6%; bottom: 5%; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; line-height: 1.6; color: #fff; background: rgba(0,0,0,.7); }
+.blb.bl-playing { background: #2f7bf5; } .blb.bl-finished { background: #2fa85a; } .blb.bl-100 { background: #d4a017; } .blb.bl-wishlist { background: #c2477e; } .blb.bl-dropped { background: #6b6b6b; }
+.gbtns { flex-wrap: wrap; }

@@ -14,7 +14,7 @@ const SND_PACKS = {
   x360: { name: 'Click', move: [['square', 3000, 0.008, 0.025], ['triangle', 1400, 0.02, 0.04]], tab: [['triangle', 1000, 0.05, 0.05, 0, 1300]], open: [['triangle', 800, 0.06, 0.05, 0, 1200]], back: [['triangle', 1000, 0.06, 0.05, 0, 700]], launch: [['sine', 523, 0.2, 0.05], ['sine', 1046, 0.25, 0.035, 0.07]], error: [['square', 220, 0.12, 0.04]] },
   wii: { name: 'Bubble', move: [['sine', 1046, 0.05, 0.04, 0, 1396]], tab: [['sine', 784, 0.07, 0.05, 0, 1175]], open: [['sine', 659, 0.07, 0.05], ['sine', 988, 0.1, 0.05, 0.07]], back: [['sine', 988, 0.07, 0.05], ['sine', 659, 0.1, 0.05, 0.07]], launch: [['sine', 523, 0.1, 0.05], ['sine', 659, 0.1, 0.05, 0.1], ['sine', 784, 0.2, 0.05, 0.2]], error: [['sine', 330, 0.12, 0.05], ['sine', 262, 0.15, 0.05, 0.12]] },
   retro: { name: 'Retro', move: [['square', 1200, 0.03, 0.03]], tab: [['square', 900, 0.04, 0.03]], open: [['square', 660, 0.04, 0.03], ['square', 1320, 0.06, 0.03, 0.04]], back: [['square', 1320, 0.04, 0.03], ['square', 660, 0.06, 0.03, 0.04]], launch: [['square', 523, 0.08, 0.03], ['square', 784, 0.08, 0.03, 0.08], ['square', 1046, 0.15, 0.03, 0.16]], error: [['square', 150, 0.2, 0.04]] },
-  wood: { name: 'Wood', move: [['triangle', 420, 0.03, 0.07, 0, 300]], tab: [['triangle', 330, 0.04, 0.07, 0, 250]], open: [['triangle', 300, 0.06, 0.08, 0, 220], ['triangle', 600, 0.04, 0.04, 0.04]], back: [['triangle', 360, 0.05, 0.07, 0, 240]], launch: [['sine', 392, 0.25, 0.05], ['sine', 523, 0.3, 0.04, 0.08]], error: [['triangle', 160, 0.12, 0.07]] },
+  wood: { name: 'Wood', move: [['triangle', 760, 0.035, 0.07, 0, 560]], tab: [['triangle', 640, 0.045, 0.07, 0, 480]], open: [['triangle', 580, 0.06, 0.08, 0, 430], ['triangle', 1160, 0.04, 0.04, 0.04]], back: [['triangle', 680, 0.05, 0.07, 0, 460]], launch: [['sine', 523, 0.25, 0.05], ['sine', 784, 0.3, 0.04, 0.08]], error: [['triangle', 420, 0.12, 0.07]] },
   silent: { name: 'No sounds' },
 };
 const STYLES = {
@@ -36,13 +36,20 @@ const curStyle = () => STYLES[st.style] ? st.style : 'aero';
 
 /* ---------- sounds ---------- */
 let sctx = null;
+// Phone speakers hardly play low notes, so low notes get a boost, and every pack is evened out to the same loudness.
+const loud = (type, f, v) => v * (f < 900 ? Math.min(3.2, Math.pow(900 / f, 0.9)) : 1) * (type === 'square' ? 0.6 : type === 'triangle' ? 0.9 : 1);
+const packGain = (pk) => { if (pk._g) return pk._g; const m = pk.move && pk.move[0]; pk._g = m ? Math.max(0.6, Math.min(3, loud('sine', 700, 0.05) / loud(m[0], m[1], m[3]))) : 1; return pk._g; };
+// the bump when you can't go any further: in the pack's own sound, pitched where phones can play it
+const edgeNotes = (pk) => { const m = pk.move[0]; const f = Math.max(520, Math.min(900, m[1] * 0.6)); return [[m[0] === 'square' ? 'triangle' : m[0], f, 0.07, m[3] * 1.4], [m[0] === 'square' ? 'triangle' : m[0], f * 0.8, 0.09, m[3] * 1.2, 0.06]]; };
 function snd(ev) {
   if (st.sounds === false) return;
   const pk = SND_PACKS[st.soundPack && st.soundPack !== 'auto' ? st.soundPack : STYLES[curStyle()].snd] || SND_PACKS.aero;
-  const notes = pk[ev] || pk.move; if (!notes) return;
+  if (!pk.move) return;
+  const notes = ev === 'edge' ? edgeNotes(pk) : pk[ev] || pk.move;
   try {
-    sctx = sctx || new AudioContext(); const t0 = sctx.currentTime; const vol = st.soundVolume ?? 0.8;
-    for (const [type, f, dur, v, delay = 0, f2] of notes) {
+    sctx = sctx || new AudioContext(); if (sctx.state === 'suspended') sctx.resume(); const t0 = sctx.currentTime; const vol = (st.soundVolume ?? 0.8) * packGain(pk);
+    for (const [type, f, dur, v0, delay = 0, f2] of notes) {
+      const v = Math.min(0.22, loud(type, f, v0));
       const o = sctx.createOscillator(), g = sctx.createGain();
       o.type = type; o.frequency.setValueAtTime(f, t0 + delay); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + delay + dur);
       g.gain.setValueAtTime(0.0001, t0 + delay); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * vol * 1.25), t0 + delay + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + dur);
@@ -54,7 +61,7 @@ function snd(ev) {
 function chord(notes) { try { sctx = sctx || new AudioContext(); const t0 = sctx.currentTime; const vol = st.soundVolume ?? 0.8; if (st.sounds === false) return; for (const [f, at, dur, v, type = 'sine'] of notes) { const o = sctx.createOscillator(), g = sctx.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(v * vol, t0 + at + Math.min(0.4, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur); o.connect(g).connect(sctx.destination); o.start(t0 + at); o.stop(t0 + at + dur + 0.05); } } catch {} }
 // sounds on every move, select and back
 {
-  const _move = move; move = function (dx, dy) { const before = document.activeElement; _move(dx, dy); if (document.activeElement !== before) snd(dy ? 'move' : 'move'); else snd('error'); };
+  const _move = move; move = function (dx, dy) { const before = document.activeElement; _move(dx, dy); snd(document.activeElement !== before ? 'move' : 'edge'); };
   const _setTab = setTab; setTab = function (t) { if (t !== view) snd('tab'); _setTab(t); applyStyle(); };
   const _back = window.goBack; window.goBack = function () { snd('back'); return _back(); };
   const _play = play; play = function (g) { snd('launch'); return _play(g); };
@@ -71,7 +78,7 @@ const BOOT = {
   xone: () => `<div class="bxo"><div class="bxo-orb"></div><img class="bootlogo" src="logo.png"></div>`,
   x360: () => `<div class="b360"><div class="b360-r r1"></div><div class="b360-r r2"></div><img class="bootlogo dk" src="logo.png"></div>`,
   wii: () => `<div class="bwi"><img class="bootlogo dk" src="logo.png"><p>Welcome back! Remember to take a break now and then, and enjoy your games.</p></div>`,
-  shelf: () => `<div class="bsh"><img class="bootlogo dk" src="logo.png"></div>`,
+  shelf: () => `<div class="bsh"><img class="bootlogo dk" src="logo.png"><div class="bsh-plank"></div></div>`,
   wheel: () => `<div class="bwh"><div class="bwh-rays"></div><img class="bootlogo" src="logo.png"><div class="bwh-ins">PRESS START</div></div>`,
   minimal: () => `<div class="bmn"><img class="bootlogo" src="logo.png"></div>`,
   grid: () => `<div class="bmn"><img class="bootlogo" src="logo.png"></div>`,
@@ -81,22 +88,28 @@ const BOOT_SND = { aero: [[523, 0, 0.8, 0.035], [784, 0.12, 0.9, 0.03], [1046, 0
 function boot(force) {
   if (!force && (st.startup === 'off' || sessionStorage.getItem('booted'))) return;
   sessionStorage.setItem('booted', '1');
-  const id = curStyle(); const el = document.createElement('div'); el.id = 'boot'; el.className = 'boot-' + id + (st.theme === 'light' ? '' : ' dark');
+  const old = $('#boot'); if (old) old.remove();
+  const id = curStyle(); const el = document.createElement('div'); el.id = 'boot'; el.className = 'boot-' + id + (isDark() ? ' dark' : '');
   el.innerHTML = (BOOT[id] || BOOT.aero)(); document.body.appendChild(el);
   setTimeout(() => chord(BOOT_SND[id] || BOOT_SND.aero), 250);
-  const end = () => { if (!el.isConnected) return; el.classList.add('out'); setTimeout(() => el.remove(), 600); };
+  const was = document.activeElement;
+  const end = () => { if (!el.isConnected) return; el.classList.add('out'); setTimeout(() => { el.remove(); if (was && was.isConnected) was.focus({ preventScroll: true }); }, 600); };
+  boot.end = end;
   el.onclick = end; setTimeout(end, id === 'switch' ? 2200 : 3000);
 }
 
 /* ---------- home screen style (look, colours, tiles, sounds) ---------- */
+// One light/dark setting: "Match the style" (each style's own look), Dark or Light
+if (st.mode == null) { st.mode = st.styleDark != null ? (st.styleDark ? 'dark' : 'light') : st.theme === 'light' ? 'light' : 'auto'; delete st.styleDark; }
+function isDark() { return st.mode === 'dark' || (st.mode !== 'light' && !(STYLES[curStyle()] || {}).light); }
 function applyStyle() {
-  const id = curStyle(); const s = STYLES[id];
+  const id = curStyle();
   document.body.classList.forEach((c) => { if (c.startsWith('S-')) document.body.classList.remove(c); });
   document.body.classList.add('S-' + id);
-  if (st.styleDark != null && id !== 'aero') { document.body.classList.toggle('dark', !!st.styleDark); document.body.classList.toggle('light', !st.styleDark); }
-  else if (id !== 'aero') { document.body.classList.toggle('dark', !s.light); document.body.classList.toggle('light', !!s.light); }
-  else applyTheme();
+  const dark = isDark(); st.theme = dark ? 'dark' : 'light';
+  document.body.classList.toggle('dark', dark); document.body.classList.toggle('light', !dark);
 }
+applyTheme = applyStyle;
 
 /* ---------- phone stats (power, CPU, heat, GPU) ---------- */
 const HEAT = ['Normal', 'Light', 'Warm', 'Hot', 'Very hot', 'Emergency', 'Shutting down'];
@@ -202,7 +215,8 @@ function guideSheet(sys) {
     const html = `<div class="sec"><h3>Home screen style</h3>
         <div class="stpick">${Object.entries(STYLES).map(([k, s]) => `<button class="stp f ${k === cur ? 'on' : ''}" data-style="${k}" style="--a:${s.a};--b:${s.b}"><i></i>${esc(s.name)}</button>`).join('')}</div>
         <p class="muted">Changes the colours, tiles, sounds and start-up screen to match the PC's home screen styles. Your games and boxes stay where they are.</p>
-        ${cur !== 'aero' ? `<label class="row f"><div><b>Dark mode</b><span>For this style</span></div><input type="checkbox" id="xDark" ${(st.styleDark != null ? st.styleDark : !STYLES[cur].light) ? 'checked' : ''}></label>` : ''}
+        <div class="row"><div><b>Light or dark</b><span>Match the style uses each style's own look</span></div></div>
+        <div class="seg">${[['auto', '◐ Match the style'], ['dark', '☾ Dark'], ['light', '☀ Light']].map(([k, t]) => `<button class="f ${(st.mode || 'auto') === k ? 'on' : ''}" data-mode="${k}">${t}</button>`).join('')}</div>
         <div class="row"><div><b>Start-up screen</b><span>Plays when Aero opens</span></div><select class="f" id="xBoot"><option value="on" ${st.startup !== 'off' ? 'selected' : ''}>On</option><option value="off" ${st.startup === 'off' ? 'selected' : ''}>Off</option></select><button class="btn grey f" id="xBootNow">Watch</button></div>
       </div>
       <div class="sec"><h3>Sounds</h3>
@@ -221,8 +235,9 @@ function guideSheet(sys) {
       <div class="sec"><h3>Virus safety</h3><p class="muted">Android doesn't let apps scan other apps or files. Keep <b>Google Play Protect</b> on (Play Store → your picture → Play Protect), and only install emulators from the official links above.</p></div>`;
     host.insertAdjacentHTML('afterbegin', html);
     const on = (id, ev, fn) => { const e = $('#' + id); if (e) e[ev] = fn; };
-    host.querySelectorAll('[data-style]').forEach((b) => (b.onclick = () => { st.style = b.dataset.style; st.styleDark = null; save(); applyStyle(); drawSettings(); boot(true); }));
-    on('xDark', 'onchange', (e) => { st.styleDark = e.target.checked; save(); applyStyle(); });
+    const refocus = (sel) => setTimeout(() => { const e = document.querySelector(sel); if (e) { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); } }, 30);
+    host.querySelectorAll('[data-style]').forEach((b) => (b.onclick = () => { const k = b.dataset.style; st.style = k; save(); applyStyle(); drawSettings(); refocus(`[data-style="${k}"]`); boot(true); }));
+    host.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { const k = b.dataset.mode; st.mode = k; save(); applyStyle(); drawSettings(); refocus(`[data-mode="${k}"]`); }));
     on('xBoot', 'onchange', (e) => { st.startup = e.target.value; save(); });
     on('xBootNow', 'onclick', () => boot(true));
     on('xSnd', 'onchange', (e) => { st.sounds = e.target.checked; save(); snd('open'); });
@@ -268,23 +283,26 @@ function aiSheet() {
   const _lp2 = loadPc; loadPc = async function () { const r = await _lp2(); const m = $('#pcMain'); if (m && !$('#mlFab')) { m.insertAdjacentHTML('beforeend', '<button id="mlFab" class="fab f" title="Play PC games on this phone" style="right:164px">📺</button>'); $('#mlFab').onclick = () => openSheet(`<h2>📺 Play PC games on this phone</h2><ol class="gsteps"><li>Install <b>Moonlight</b> (free) from Google Play.</li><li>On your laptop: Aero Launcher → Settings → Tools → <b>Play PC games on your phone</b>, and install Sunshine.</li><li>Open Moonlight, tap your laptop, and type the PIN it shows into Sunshine’s settings on the laptop.</li><li>Choose <b>Desktop</b> and open Aero Launcher on the stream.</li></ol><div class="row"><button class="btn f" id="mlGet">Get Moonlight</button><button class="btn grey f" id="mlClose">Close</button></div>`) || ($('#mlGet').onclick = () => A.openUrl('https://play.google.com/store/apps/details?id=com.limelight'), $('#mlClose').onclick = closeSheet); } return r; };
 }
 /* ---------- profiles on the phone ---------- */
-const PPER = ['favs', 'recent', 'backlog', 'cols', 'playLog', 'style', 'styleDark', 'soundPack'];
+function profList() { const l = st.profiles && st.profiles.length ? st.profiles.slice() : []; if (!l.some((p) => p.id === 'main') && !st.mainGone) l.unshift({ id: 'main', name: 'Player 1' }); return l; }
+const PPER = ['favs', 'recent', 'backlog', 'cols', 'playLog', 'style', 'mode', 'soundPack'];
 function phoneProfile(id) {
   const cur = st.profile || 'main'; if (cur === id) return;
   st.profData = st.profData || {}; const keep = {}; for (const k of PPER) { keep[k] = st[k]; delete st[k]; } st.profData[cur] = keep;
   const load = st.profData[id] || { favs: {}, recent: {}, cols: [], playLog: {} }; Object.assign(st, load); delete st.profData[id];
   for (const [k, v] of Object.entries({ favs: {}, recent: {}, cols: [], playLog: {} })) if (st[k] == null) st[k] = v;
-  st.profile = id; save(); applyStyle(); toast('Hi ' + ((st.profiles || []).find((p) => p.id === id) || { name: 'Player 1' }).name + '!'); setTab('device');
+  st.profile = id; save(); applyStyle(); toast('Hi ' + (profList().find((p) => p.id === id) || { name: 'Player 1' }).name + '!'); setTab('device');
 }
 {
   const _ds = drawSettings; drawSettings = function () {
     _ds();
     const host = $('#setBody'); if (!host) return;
-    const list = st.profiles && st.profiles.length ? st.profiles : [{ id: 'main', name: 'Player 1' }];
-    host.insertAdjacentHTML('afterbegin', `<div class="sec"><h3>Profiles</h3><p class="muted">Each profile has its own favourites, recently played, backlog, collections and style.</p><div class="gchips">${list.map((p) => `<button class="pill f ${p.id === (st.profile || 'main') ? 'on' : ''}" data-prof="${p.id}">${esc(p.name)}</button>`).join('')}<button class="pill f" id="profAdd">＋ Add</button>${(st.profile || 'main') !== 'main' ? '<button class="pill f" id="profDel">Delete this profile</button>' : ''}</div></div>`);
+    const list = profList(); const curP = st.profile || 'main';
+    host.insertAdjacentHTML('afterbegin', `<div class="sec"><h3>Profiles</h3><p class="muted">Each profile has its own favourites, recently played, backlog, collections and style.</p><div class="gchips">${list.map((p) => `<button class="pill f ${p.id === curP ? 'on' : ''}" data-prof="${p.id}">${esc(p.name)}</button>`).join('')}<button class="pill f" id="profAdd">＋ Add</button></div>
+      <div class="gchips"><button class="pill f" id="profRen">✎ Rename ${esc((list.find((p) => p.id === curP) || { name: 'this profile' }).name)}</button>${list.length > 1 ? '<button class="pill f" id="profDel">Delete this profile</button>' : ''}</div></div>`);
     host.querySelectorAll('[data-prof]').forEach((b) => (b.onclick = () => phoneProfile(b.dataset.prof)));
     $('#profAdd').onclick = () => { const n = (prompt('Name for the new profile') || '').trim().slice(0, 20); if (!n) return; st.profiles = [...list, { id: 'p' + Date.now().toString(36), name: n }]; save(); drawSettings(); };
-    const d = $('#profDel'); if (d) d.onclick = () => { if (!confirm('Delete this profile? Its favourites and backlog are removed. Games aren’t touched.')) return; const gone = st.profile; phoneProfile('main'); st.profiles = list.filter((p) => p.id !== gone); if (st.profData) delete st.profData[gone]; save(); drawSettings(); };
+    $('#profRen').onclick = () => { const p = list.find((x) => x.id === curP) || { id: curP, name: '' }; const n = (prompt('New name', p.name) || '').trim().slice(0, 20); if (!n) return; st.profiles = list.map((x) => (x.id === curP ? { ...x, name: n } : x)); save(); drawSettings(); toast('Renamed to ' + n); };
+    const d = $('#profDel'); if (d) d.onclick = () => { const p = list.find((x) => x.id === curP); if (!confirm(`Delete ${p ? p.name : 'this profile'}? Its favourites, backlog and collections are removed. Games aren’t touched.`)) return; const gone = curP; const next = list.find((x) => x.id !== gone); phoneProfile(next.id); if (gone === 'main') st.mainGone = true; st.profiles = list.filter((x) => x.id !== gone); if (st.profData) delete st.profData[gone]; save(); drawSettings(); };
   };
 }
 /* ---------- session timer: a gentle reminder when you come back from a long session ---------- */
@@ -325,3 +343,86 @@ function shortcutLaunch() {
 setTimeout(shortcutLaunch, 600);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(shortcutLaunch, 150); });
 window.addEventListener('focus', () => setTimeout(shortcutLaunch, 150));
+
+/* ---------- the controller's ✕ / A button (sent by Android) ---------- */
+window.padA = function () {
+  const b = $('#boot'); if (b) { (boot.end || (() => b.remove()))(); return; }
+  let e = document.activeElement;
+  if (!e || e === document.body || !e.offsetParent) { const f = focusables()[0]; if (f) f.focus(); return; }
+  if (e.tagName === 'SELECT') {
+    // step through the choices, since a phone's pop-up list can't be used with a controller
+    e.selectedIndex = (e.selectedIndex + 1) % e.options.length; e.dispatchEvent(new Event('change', { bubbles: true })); snd('move');
+    toast(e.options[e.selectedIndex].text, 1200); return;
+  }
+  if (e.tagName === 'INPUT' && /text|search|number/.test(e.type)) { e.focus(); return; }
+  if (e.tagName === 'INPUT' && e.type === 'range') { const v = +e.value + +(e.step || 1); e.value = v > +e.max ? e.min : v; e.dispatchEvent(new Event('change', { bubbles: true })); return; }
+  e.click();
+};
+
+/* ---------- Backlog box on the home screen, with Playing / Want to play / Finished ---------- */
+const BL_NAMES = { playing: 'Playing', wishlist: 'Want to play', finished: 'Finished', '100': '100%', dropped: 'Stopped' };
+{
+  const _bb = buildBoxes; buildBoxes = function () {
+    const out = _bb();
+    if (st.backlogOn === false) return out;
+    const bl = st.backlog || {}; const all = [...games(), ...androidGames()].filter((g) => bl[g.id]);
+    if (all.length) { const at = Math.max(0, out.findIndex((b) => b.key === 'fav') + 1) || (out[0] && out[0].key === 'recent' ? 1 : 0); out.splice(at, 0, { key: 'backlog', name: 'Backlog', label: 'BACKLOG', games: all.sort((a, b) => a.name.localeCompare(b.name)), bl: true }); }
+    return out;
+  };
+  let blFilter = '';
+  const _chips = drawColChips; drawColChips = function () {
+    if (!openBox || !openBox.bl) return _chips();
+    const el = $('#bvChips'); el.classList.remove('hidden');
+    const bl = st.backlog || {}; const n = (k) => openBox.games.filter((g) => bl[g.id] === k).length;
+    el.innerHTML = [`<button class="chip f ${!blFilter ? 'on' : ''}" data-blf="">All <small>${openBox.games.length}</small></button>`, ...Object.entries(BL_NAMES).filter(([k]) => n(k)).map(([k, t]) => `<button class="chip f ${blFilter === k ? 'on' : ''}" data-blf="${k}">${t} <small>${n(k)}</small></button>`)].join('');
+    el.querySelectorAll('[data-blf]').forEach((b) => (b.onclick = () => { blFilter = b.dataset.blf; drawColChips(); drawGrid(); setTimeout(() => { const x = document.querySelector(`[data-blf="${blFilter}"]`); x && x.focus(); }, 20); }));
+  };
+  const _grid = drawGrid; drawGrid = function () {
+    if (openBox && openBox.bl && blFilter) { const keep = openBox.games; openBox.games = keep.filter((g) => (st.backlog || {})[g.id] === blFilter); _grid(); openBox.games = keep; }
+    else _grid();
+    // a small badge on each game that's in the backlog
+    if (st.backlogOn === false) return;
+    document.querySelectorAll('#grid .gcard').forEach((c) => { const k = (st.backlog || {})[c.dataset.id]; if (k && !c.querySelector('.blb')) c.querySelector('.case').insertAdjacentHTML('beforeend', `<div class="blb bl-${k}">${esc(BL_NAMES[k])}</div>`); });
+  };
+  const _obv = openBoxView; openBoxView = function (b) { if (!b.bl) blFilter = ''; _obv(b);
+    // Continue Playing: clear it from here
+    if (b.key === 'recent') { const h = document.querySelector('#boxView .bvhead'); if (h && !h.querySelector('#bvClr')) { h.insertAdjacentHTML('beforeend', '<button class="round f" id="bvClr" title="Clear Continue Playing">🧹</button>'); $('#bvClr').onclick = () => { st.recent = {}; save(); closeBoxView(); drawShelf(); toast('Continue Playing cleared'); }; } }
+  };
+}
+
+/* ---------- in each game: your own cover, and take it out of Continue Playing ---------- */
+{
+  const _og = openGame; openGame = function (g) {
+    _og(g);
+    const row = document.querySelector('#sheetBox .gbtns'); if (!row) return;
+    if (!g.pkg && window.AeroSys && AeroSys.pickImage) { row.insertAdjacentHTML('beforeend', '<button class="btn grey f" id="gCov">🖼 Cover</button>'); $('#gCov').onclick = () => coverSheet(g); }
+    if (g.last && st.recentMax !== 0) { row.insertAdjacentHTML('beforeend', '<button class="btn grey f" id="gUnrec">Remove from Continue Playing</button>'); $('#gUnrec').onclick = () => { delete st.recent[g.id]; g.last = 0; save(); drawShelf(); if (openBox && openBox.key === 'recent') { openBox.games = openBox.games.filter((x) => x.id !== g.id); drawGrid(); } closeSheet(); toast('Removed from Continue Playing'); }; }
+    // the backlog buttons say what they did right there
+    const box = $('#sheetBox'); box.querySelectorAll('[data-bl]').forEach((b) => b.addEventListener('click', () => { drawShelf(); if (openBox) drawGrid(); }));
+  };
+}
+function coverSheet(g) {
+  const custom = (st.myCovers || {})[g.id];
+  openSheet(`<h2>Cover for ${esc(g.name)}</h2><p class="muted">Use any picture on your phone. It's fitted into the game's case.</p>
+    <div class="row"><button class="btn f" id="cvPick">Choose a picture</button>${custom ? '<button class="btn grey f" id="cvAuto">Go back to the automatic cover</button>' : ''}<button class="btn grey f" id="cvClose">Close</button></div>`);
+  $('#cvClose').onclick = () => openGame(g);
+  $('#cvPick').onclick = () => { pickWait = g; AeroSys.pickImage(); };
+  const au = $('#cvAuto'); if (au) au.onclick = () => { try { AeroSys.deleteCover(custom); } catch {} delete st.myCovers[g.id]; delete st.covers[g.id]; save(); refreshCovers(); openGame(g); toast('Back to the automatic cover'); };
+  setTimeout(() => { const b = $('#cvPick'); b && b.focus(); }, 60);
+}
+let pickWait = null;
+function pickedBack() {
+  if (!pickWait || !window.AeroSys || !AeroSys.takePicked) return;
+  const v = AeroSys.takePicked(); if (!v) return;
+  const g = pickWait; pickWait = null;
+  if (v === 'CANCEL') return;
+  if (v === 'ERROR') return toast('That picture couldn’t be used. Try another one.');
+  st.myCovers = st.myCovers || {}; const old = st.myCovers[g.id]; if (old) { try { AeroSys.deleteCover(old); } catch {} }
+  st.myCovers[g.id] = v; st.covers[g.id] = v; save(); refreshCovers(); openGame(g); toast('Cover changed');
+}
+function refreshCovers() { drawShelf(); if (openBox) { const k = openBox.key; const nb = boxes.find((b) => b.key === k); if (nb) openBox.games = nb.games; drawGrid(); } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(pickedBack, 200); });
+window.addEventListener('focus', () => setTimeout(pickedBack, 200));
+setInterval(pickedBack, 1500);
+// your own covers always win over the automatic ones
+{ const _cf = coverFor; coverFor = function (g, cb) { const m = (st.myCovers || {})[g.id]; if (m) return cb(m); return _cf(g, cb); }; }
