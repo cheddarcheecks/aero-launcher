@@ -2080,8 +2080,13 @@ function pollPads() {
     // read every connected pad (Steam and DS4Windows can add a second, virtual one), and fix PlayStation pads
     // that Windows reports without the standard layout, where ✕ is button 1 instead of button 0
     const state = { a: false, b: false, x: false, y: false, lb: false, rb: false, start: false, view: false, l3: false, r3: false, up: false, down: false, left: false, right: false };
-    for (const p of pads) {
-      const raw = p.mapping !== 'standard' && /054c|dualsense|dualshock|wireless controller/i.test(p.id);
+    // use proper controllers only: other devices Windows lists as "gamepads" (sensors, wheels, odd receivers) can sit
+    // with a stick or button stuck on, which would make the launcher scroll by itself or ignore presses
+    const isPS = (p) => /054c|dualsense|dualshock|^wireless controller/i.test(p.id) && !/xbox|045e/i.test(p.id);
+    let use = pads.filter((p) => p.mapping === 'standard' || isPS(p));
+    if (!use.length) use = [pads[0]];
+    for (const p of use) {
+      const raw = p.mapping !== 'standard' && isPS(p);
       const map = raw ? [1, 2, 0, 3, 4, 5, 8, 9, 10, 11, 6, 7] : [0, 1, 2, 3, 4, 5, 9, 8, 10, 11, 12, 13]; // a b x y lb rb start view l3 r3
       const B = (i) => !!(p.buttons[i] && p.buttons[i].pressed);
       const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
