@@ -4,7 +4,7 @@
 // rows of games used by Shelf and Cinema: Continue playing, Favourites, then each box
 function layRows() {
   const rows = [];
-  const rec = layRecent(14).filter((g) => g.lastPlayed); if (rec.length) rows.push({ key: 'recent', name: 'Continue playing', games: rec });
+  const rec = layRecent(14).filter(inRecent).slice(0, S.config.recentMax ?? 6); if (rec.length) rows.push({ key: 'recent', name: 'Continue playing', games: rec });
   const pins = (S.config.pins || []).map((id) => S.library.find((g) => g.id === id)).filter((g) => g && !g.hidden); if (pins.length) rows.push({ key: 'pins', name: 'Pinned', games: pins });
   for (const b of layBoxes()) { if (b.key === 'recent' || b.key === 'all' || !b.games.length) continue; if (b.key === 'cols') { for (const c of b.consoles) if (c.games.length) rows.push({ key: c.key, name: c.name, games: c.games, cat: c }); continue; } rows.push({ key: b.key, name: b.name, games: b.key.startsWith('fam:') ? b.games.slice().sort(byName) : b.games, cat: b }); }
   if (!rows.length) rows.push({ key: 'all', name: 'All games', games: games().slice().sort(byName) });

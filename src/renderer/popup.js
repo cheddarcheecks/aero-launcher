@@ -1,11 +1,11 @@
 // The little corner pop-up for achievements, screenshots and clips
 const d = JSON.parse(new URLSearchParams(location.search).get('d') || '{}');
 if (d.theme === 'light') document.body.classList.add('light');
-document.getElementById('k').textContent = d.kind === 'ach' ? `🏆 Achievement unlocked${d.count ? ' • ' + d.count : ''}` : d.kind === 'capture' ? '📸 Captured' : 'Aero Launcher';
+document.getElementById('k').textContent = d.kind === 'ach' ? `🏆 Achievement unlocked${d.count ? ' • ' + d.count : ''}` : d.kind === 'capture' ? '📸 Captured' : d.kind === 'warn' ? '⚠ Heads up' : 'Aero Launcher';
 document.getElementById('t').textContent = d.title || '';
 document.getElementById('s').textContent = d.kind === 'ach' ? (d.game ? d.game + ' — ' : '') + (d.sub || '') : (d.sub || '');
 const ic = document.getElementById('ic');
-if (d.icon) ic.src = d.icon; else { ic.remove(); document.querySelector('.ic').textContent = d.kind === 'capture' ? '📸' : '🏆'; }
+if (d.icon) ic.src = d.icon; else { ic.remove(); document.querySelector('.ic').textContent = d.kind === 'capture' ? '📸' : d.kind === 'warn' ? '🔋' : '🏆'; }
 // a short chime that matches the sound pack
 try {
   if (d.vol > 0) {

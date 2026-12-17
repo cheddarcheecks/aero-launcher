@@ -104,7 +104,7 @@ if (st.mode == null) { st.mode = st.styleDark != null ? (st.styleDark ? 'dark' :
 function isDark() { return st.mode === 'dark' || (st.mode !== 'light' && !(STYLES[curStyle()] || {}).light); }
 function applyStyle() {
   const id = curStyle();
-  document.body.classList.forEach((c) => { if (c.startsWith('S-')) document.body.classList.remove(c); });
+  [...document.body.classList].forEach((c) => { if (c.startsWith('S-')) document.body.classList.remove(c); });
   document.body.classList.add('S-' + id);
   const dark = isDark(); st.theme = dark ? 'dark' : 'light';
   document.body.classList.toggle('dark', dark); document.body.classList.toggle('light', !dark);

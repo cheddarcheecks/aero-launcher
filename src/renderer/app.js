@@ -153,13 +153,17 @@ function consoleCat(s, list) {
 const playSecs = (g) => Math.max(g.playtime || 0, (g.steamMinutes || 0) * 60);
 function fmtTime(s) { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h}h${m ? ' ' + m + 'm' : ''}` : `${m}m`; }
 function ago(t) { const d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 7 ? d + ' days ago' : d < 30 ? Math.floor(d / 7) + ' week' + (d < 14 ? '' : 's') + ' ago' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+// a game stays in Continue Playing until you take it out (playing it again puts it back)
+function inRecent(g) { return !!g.lastPlayed && g.noRecent !== g.lastPlayed && g.lastPlayed > ((S.config && S.config.recentClear) || 0); }
 function buildTop() {
   const G = games();
   const items = [];
-  const recent = G.filter((g) => g.lastPlayed).sort((a, b) => b.lastPlayed - a.lastPlayed).slice(0, 3);
+  const recent = G.filter(inRecent).sort((a, b) => b.lastPlayed - a.lastPlayed).slice(0, S.config.recentMax ?? 3);
   if (recent.length) items.push(cat({ key: 'recent', themeKey: 'recent', name: 'Continue Playing', label: 'CONTINUE', color: '#0b8f96', games: recent, open() { return gamesView(this); } }));
   const favs = G.filter((g) => g.fav).sort(byName);
   if (favs.length) items.push(cat({ key: 'fav', themeKey: 'fav', name: 'Favourites', label: 'FAVOURITES', color: '#f0a000', games: favs, open() { return gamesView(this); } }));
+  const bl = S.config.backlogOn !== false ? G.filter((g) => g.backlog).sort(byName) : [];
+  if (bl.length) items.push(cat({ key: 'backlog', themeKey: 'fav', name: 'Backlog', label: 'BACKLOG', color: '#2f7bf5', games: bl, open() { return gamesView(this); } }));
   const most = G.filter((g) => playSecs(g) >= 600).sort((a, b) => playSecs(b) - playSecs(a)).slice(0, 12);
   if (most.length >= 2) items.push(cat({ key: 'most', themeKey: 'most', name: 'Most Played', label: 'MOST PLAYED', color: '#7a3fd1', games: most, open() { return gamesView(this); } }));
 
@@ -1261,6 +1265,8 @@ function openGameSettings(g) {
 /* ----- Quick resume, collections, wake, controller profiles ----- */
 function agoShort(t) { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : ago(t); }
 function batteryToast(r) { if (r && r.battery) toast("🔌 You're on battery, so your graphics card runs much slower. Plug in for full speed.", 5000); }
+// a warning that also shows on top of a game, so it isn't hidden when a game is open
+function warnOnTop(title, sub) { toast(title + (sub ? ': ' + sub : ''), 5000); if (!document.hasFocus()) window.api.feat('popup', { kind: 'warn', title, sub }); }
 // A game closed within 30 seconds of starting
 function onCrashed(d) {
   const g = S.library.find((x) => x.id === d.id); if (!g) return;
@@ -1531,7 +1537,7 @@ async function watchBattery() {
           const wasHigh = !padBattery || padBattery.level > 20;
           padBattery = { level, charging };
           if (padNow) drawPad(navigator.getGamepads && [...navigator.getGamepads()].find(Boolean)?.id);
-          if (wasHigh && level <= 20 && !charging) toast(`🔋 Controller battery low (${level}%)`, 4000);
+          if (wasHigh && level <= 20 && !charging) warnOnTop(`🔋 Controller battery low (${level}%)`, 'Charge it soon');
         }
       });
     }
@@ -1601,6 +1607,8 @@ function openItemOptions() {
       ...(S.config.aiOn ? [{ ic: '✨', t: 'Ask Aero AI about this game', fn: () => { aiMsgs = []; openAi(); } }] : []),
       { ic: 'ℹ', t: 'Game info & achievements', sub: playSecs(g) >= 60 ? fmtTime(playSecs(g)) + ' played' : '', fn: () => openInfo(g) },
       { ic: '★', t: g.fav ? 'Remove from Favourites' : 'Add to Favourites', fn: toggleFav },
+      ...(S.config.backlogOn !== false ? [{ ic: '▶', t: 'Backlog', sub: g.backlog ? blName(g.backlog) : 'not set', fn: () => openBacklogPick(g) }] : []),
+      ...(inRecent(g) ? [{ ic: '⟲', t: 'Remove from Continue Playing', sub: 'comes back next time you play it', fn: async () => { await setGame(g, { noRecent: g.lastPlayed }); toast('Removed from Continue Playing'); rebuild(); if (typeof layRefresh === 'function') layRefresh(); } }] : []),
       { ic: '📌', t: (S.config.pins || []).includes(g.id) ? 'Unpin from Home' : 'Pin to Home', sub: 'shows first on the home screen', fn: async () => { const pins = (S.config.pins || []).filter((x) => x !== g.id); if (!(S.config.pins || []).includes(g.id)) pins.unshift(g.id); S.config.pins = pins; await window.api.saveConfig({ pins }); toast(pins.includes(g.id) ? '📌 Pinned to Home' : 'Unpinned'); rebuild(); } },
       { ic: '♪', t: g.music ? 'Change music' : 'Set music', sub: fileName(g.music), fn: async () => { const f = await pickFile('audio', 'Choose a song for ' + g.name); if (f) { await setGame(g, { music: f.path }); refreshCurrentCard(); musicPath = null; scheduleMusic(); toast('♪ Music set'); } } },
       ...(g.music ? [{ ic: '✕', t: 'Remove music', fn: async () => { await setGame(g, { music: null }); refreshCurrentCard(); scheduleMusic(); } }] : []),
@@ -1637,8 +1645,8 @@ function openSettings() {
     <div class="mbody" id="sbody"></div>
     <div class="mfoot"><span class="padhint">${padStyle && padStyle !== 'kb' ? (padStyle === 'xbox' ? '<b>LB RB</b> Tabs <b>A</b> Select <b>B</b> Cancel <b>☰</b> Save' : '<b>L1 R1</b> Tabs <b>✕</b> Select <b>○</b> Cancel <b>☰</b> Save') : ''}</span><button class="btn grey" data-nav id="sCancel">Cancel</button><button class="btn" data-nav id="sSave">Save</button></div>`);
   const themeWas = S.config.theme, packWas = S.config.themePack;
-  const styleWas = S.config.boxStyle;
-  const cancelSettings = () => { if (S.config.boxStyle !== styleWas) { S.config.boxStyle = styleWas; clearShelf(); render(); } pl.volume = bgVol(); if (!audio.paused) audio.volume = S.config.musicVolume ?? 0.6; if (S.config.theme !== themeWas || S.config.themePack !== packWas) { S.config.theme = themeWas; S.config.themePack = packWas; applyLook(); bgKey = null; applyBackground(); } closeModal(); };
+  const styleWas = S.config.boxStyle; const modeWas = S.config.mode;
+  const cancelSettings = () => { if (S.config.boxStyle !== styleWas) { S.config.boxStyle = styleWas; clearShelf(); render(); } pl.volume = bgVol(); if (!audio.paused) audio.volume = S.config.musicVolume ?? 0.6; if (S.config.mode === modeWas && (S.config.theme !== themeWas || S.config.themePack !== packWas)) { S.config.theme = themeWas; S.config.themePack = packWas; applyLook(); bgKey = null; applyBackground(); } closeModal(); };
   $('#mx').onclick = cancelSettings; $('#sCancel').onclick = cancelSettings;
   $('#sSave').onclick = saveSettings;
   document.querySelectorAll('.tab').forEach((t) => (t.onclick = () => { tab = t.dataset.tab; drawTab(); }));
@@ -1788,8 +1796,10 @@ function drawTab() {
       <div class="section-h">Look</div>
       <div class="packs">${Object.entries(PACKS).map(([k, p]) => `<button class="pack ${(draft.themePack || 'aero') === k ? 'on' : ''}" data-pack="${k}"><span class="pv" style="background:${p.a ? `linear-gradient(180deg,${p.a},${p.b})` : 'linear-gradient(180deg,#36b0ff,#0a5fd0)'}"><i style="background:${p.btn ? `linear-gradient(180deg,${p.btn[0]},${p.btn[2]})` : 'linear-gradient(180deg,#9ee21b,#4f9c06)'}"></i><i style="background:${p.btn2 ? `linear-gradient(180deg,${p.btn2[0]},${p.btn2[2]})` : 'linear-gradient(180deg,#ffb52b,#e07500)'}"></i></span>${esc(p.name)}</button>`).join('')}</div>
       <p class="muted" style="margin-top:0">Theme packs change the background, buttons, light/dark and menu sounds together. Your boxes, covers and music stay the same.${S.config.launcherBg ? ' You have your own launcher background set, which shows instead of the pack background (remove it below to see the pack).' : ''}</p>
-      <div class="seg" style="margin-bottom:8px">${[['covers', '🖼 Game covers'], ['names', '▭ Matching boxes (just the name)']].map(([k, t]) => `<button data-boxstyle="${k}" class="${(draft.boxStyle || 'covers') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <div class="seg" style="margin-bottom:8px">${[['light', '☀ Light mode'], ['dark', '☾ Dark mode']].map(([k, t]) => `<button data-theme="${k}" class="${(draft.theme || 'light') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="muted" style="margin:4px 0">Game boxes show</div><div class="seg" style="margin-bottom:8px">${[['covers', '🖼 Cover art'], ['names', '▭ Names only (every game in the same plain box)']].map(([k, t]) => `<button data-boxstyle="${k}" class="${(draft.boxStyle || 'covers') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="seg" style="margin-bottom:8px">${[['auto', '◐ Match the style'], ['dark', '☾ Dark'], ['light', '☀ Light']].map(([k, t]) => `<button data-mode="${k}" class="${(draft.mode || 'auto') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <p class="muted">This one setting covers every home screen style.</p>
+      <div class="toggle">Continue Playing keeps <select id="sRecent">${[[0, 'nothing (hide it)'], [3, '3 games'], [6, '6 games'], [10, '10 games']].map(([v, t]) => `<option value="${v}" ${(draft.recentMax ?? 3) === v ? 'selected' : ''}>${t}</option>`).join('')}</select><button class="btn small grey" id="sRecentClr">Clear it</button></div>
       <label class="toggle"><input type="checkbox" data-k="sounds" ${draft.sounds ? 'checked' : ''}> Menu click sounds</label>
       <div class="toggle">Darken background <input type="range" min="0" max="0.7" step="0.05" data-k="bgDim" value="${draft.bgDim ?? 0}" style="flex:1"></div>
       <label class="toggle"><input type="checkbox" data-k="consoleSounds" ${draft.consoleSounds !== false ? 'checked' : ''}> Console-style menu sounds (PlayStation, Nintendo and Xbox boxes each sound different)</label>
@@ -1892,9 +1902,11 @@ function drawTab() {
   if (tab === 'storage') wireStorage(b);
   const afa = $('#afAdd'); if (afa) afa.onclick = async () => { const f = await pickFile('folder', 'Choose a folder with games in it'); if (f && f.path && !(draft.autoFolders || []).includes(f.path)) { draft.autoFolders = [...(draft.autoFolders || []), f.path]; drawTab(); } };
   b.querySelectorAll('[data-afrm]').forEach((x) => (x.onclick = () => { draft.autoFolders.splice(+x.dataset.afrm, 1); drawTab(); }));
-  b.querySelectorAll('[data-boxstyle]').forEach((x) => (x.onclick = () => { draft.boxStyle = x.dataset.boxstyle; S.config.boxStyle = draft.boxStyle; clearShelf(); render(); drawTab(); }));
+  b.querySelectorAll('[data-boxstyle]').forEach((x) => (x.onclick = () => { draft.boxStyle = x.dataset.boxstyle; S.config.boxStyle = draft.boxStyle; clearShelf(); render(); if (typeof layRefresh === 'function') layRefresh(); drawTab(); refreshModalNav(true); toast(draft.boxStyle === 'names' ? 'Games now show their names in matching boxes' : 'Games now show their cover art'); }));
   b.querySelectorAll('[data-pack]').forEach((x) => (x.onclick = () => { const k = x.dataset.pack; draft.themePack = k; S.config.themePack = k; const p = PACKS[k]; if (p.a) { draft.theme = p.dark ? 'dark' : 'light'; S.config.theme = draft.theme; } applyLook(); bgKey = null; applyBackground(); drawTab(); }));
-  b.querySelectorAll('[data-theme]').forEach((x) => (x.onclick = () => { draft.theme = x.dataset.theme; S.config.theme = draft.theme; applyLook(); bgKey = null; applyBackground(); drawTab(); }));
+  // light/dark is saved straight away (it's shared with the Home Screen tab)
+  b.querySelectorAll('[data-mode]').forEach((x) => (x.onclick = async () => { await setMode(x.dataset.mode); drawTab(); refreshModalNav(true); }));
+  { const sr = $('#sRecent'); if (sr) sr.onchange = () => { draft.recentMax = +sr.value; S.config.recentMax = draft.recentMax; rebuild(); layRefresh(); }; const sc = $('#sRecentClr'); if (sc) sc.onclick = async () => { S.config.recentClear = Date.now(); await window.api.saveConfig({ recentClear: S.config.recentClear }); rebuild(); layRefresh(); toast('Continue Playing cleared'); }; }
   b.querySelectorAll('[data-src]').forEach((x) => (x.onclick = () => { draft.musicSource = x.dataset.src; drawTab(); }));
   const pa = $('#plAdd'); if (pa) pa.onclick = async () => {
     const r = await pickFile('audio-multi', 'Choose songs for your playlist'); if (!r || !r.paths) return;
@@ -1941,7 +1953,7 @@ async function saveSettings() {
   draft.customGames = draft.customGames.filter((g) => g.name && g.target);
   const patch = {};
   for (const k of [...EXTRA_KEYS, 'systems', 'franchises', 'customGames', 'music', 'musicVolume', 'sounds', 'steamPath', 'groupConsoles', 'minimizeOnLaunch', 'startFullscreen',
-    'musicSource', 'playlist', 'shuffle', 'bgVolume', 'musicInBackground', 'spotifyPauseOnLaunch', 'startWithWindows', 'rememberLast', 'showClock', 'showHints', 'bgDim', 'theme', 'autoFolders', 'autoWatch', 'autoEmulators', 'gameBoost', 'gameFreeUp', 'ytMode', 'saveAuto', 'saveKeep', 'saveDir', 'discordId', 'sleepMins', 'consoleSounds', 'controllerOverride', 'xboxGames', 'gamePassAll', 'steamApiKey', 'boxStyle', 'raUser', 'raKey', 'sleepNews', 'pcFolders', 'browserShrink', 'emuUpdateCheck', 'padProfiles', 'ds4Default', 'wakeToLauncher', 'batteryWarn', 'boostWhenPlugged', 'crashHelper', 'sleepRecap', 'themePack']) patch[k] = k === 'saveKeep' || k === 'sleepMins' ? +draft[k] : draft[k];
+    'musicSource', 'playlist', 'shuffle', 'bgVolume', 'musicInBackground', 'spotifyPauseOnLaunch', 'startWithWindows', 'rememberLast', 'showClock', 'showHints', 'bgDim', 'theme', 'autoFolders', 'autoWatch', 'autoEmulators', 'gameBoost', 'gameFreeUp', 'ytMode', 'saveAuto', 'saveKeep', 'saveDir', 'discordId', 'sleepMins', 'consoleSounds', 'controllerOverride', 'xboxGames', 'gamePassAll', 'steamApiKey', 'boxStyle', 'raUser', 'raKey', 'sleepNews', 'pcFolders', 'browserShrink', 'emuUpdateCheck', 'padProfiles', 'ds4Default', 'wakeToLauncher', 'batteryWarn', 'boostWhenPlugged', 'crashHelper', 'sleepRecap', 'themePack', 'recentMax', 'mode']) patch[k] = k === 'saveKeep' || k === 'sleepMins' ? +draft[k] : draft[k];
   await window.api.saveConfig(patch);
   Object.assign(S.config, patch);
   window.api.loginItem();
@@ -2065,12 +2077,20 @@ function pollPads() {
   if (pid !== pollPads.last) { pollPads.last = pid; drawPad(pid); if (pid) watchBattery(); }
   if (style !== padStyle) { padStyle = style; drawHints(); }
   if (pads.length && document.hasFocus() && !document.hidden) {
-    const p = pads[0], B = (i) => !!(p.buttons[i] && p.buttons[i].pressed);
-    const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
-    const state = {
-      a: B(0), b: B(1), x: B(2), y: B(3), lb: B(4), rb: B(5), start: B(9), view: B(8), l3: B(10), r3: B(11),
-      up: B(12) || ay < -0.6, down: B(13) || ay > 0.6, left: B(14) || ax < -0.6, right: B(15) || ax > 0.6,
-    };
+    // read every connected pad (Steam and DS4Windows can add a second, virtual one), and fix PlayStation pads
+    // that Windows reports without the standard layout, where ✕ is button 1 instead of button 0
+    const state = { a: false, b: false, x: false, y: false, lb: false, rb: false, start: false, view: false, l3: false, r3: false, up: false, down: false, left: false, right: false };
+    for (const p of pads) {
+      const raw = p.mapping !== 'standard' && /054c|dualsense|dualshock|wireless controller/i.test(p.id);
+      const map = raw ? [1, 2, 0, 3, 4, 5, 8, 9, 10, 11, 6, 7] : [0, 1, 2, 3, 4, 5, 9, 8, 10, 11, 12, 13]; // a b x y lb rb start view l3 r3
+      const B = (i) => !!(p.buttons[i] && p.buttons[i].pressed);
+      const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+      const k = ['a', 'b', 'x', 'y', 'lb', 'rb', 'start', 'view', 'l3', 'r3'];
+      k.forEach((n, i) => { if (B(map[i])) state[n] = true; });
+      if (raw) { const h = p.axes[9]; const hat = h != null && h >= -1.05 && h <= 1.05 ? Math.round((h + 1) * 3.5) : -1; if (hat === 0 || hat === 1 || hat === 7) state.up = true; if (hat >= 1 && hat <= 3) state.right = true; if (hat >= 3 && hat <= 5) state.down = true; if (hat >= 5 && hat <= 7) state.left = true; }
+      else { if (B(12)) state.up = true; if (B(13)) state.down = true; if (B(14)) state.left = true; if (B(15)) state.right = true; }
+      if (ay < -0.6) state.up = true; if (ay > 0.6) state.down = true; if (ax < -0.6) state.left = true; if (ax > 0.6) state.right = true;
+    }
     const now = performance.now();
     for (const k in state) {
       if (state[k] && !padPrev[k]) { padPress(k); padRepeat[k] = now + 380; }

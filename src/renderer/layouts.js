@@ -14,14 +14,21 @@ function layEntry(id) {
   return LAYOUTS[id] ? { id, base: id, opts: ((S.config.layoutOpts || {})[id]) || {} } : { id: 'aero', base: 'aero', opts: {} };
 }
 function layOpts() { const e = layEntry(L.id); const d = LAYOUTS[e.base] || {}; return { ...LAY_COMMON, ...(d.defaults || {}), ...e.opts }; }
-function layDark() { const o = layOpts(); const d = LAYOUTS[layEntry(L.id).base] || {}; return o.dark == null ? !!d.darkDefault : !!o.dark; }
+// One light/dark setting for everything: "Match the style" (auto), Dark or Light
+function layDark() { const m = S.config.mode || 'auto'; if (m === 'dark') return true; if (m === 'light') return false; const o = layOpts(); const d = LAYOUTS[layEntry(L.id).base] || {}; return o.dark == null ? !!d.darkDefault : !!o.dark; }
+async function setMode(m) {
+  const patch = { mode: m }; if (m !== 'auto') patch.theme = m;
+  Object.assign(S.config, patch); if (typeof draft !== 'undefined' && draft) Object.assign(draft, patch);
+  await window.api.saveConfig(patch); applyLook(); if (typeof bgKey !== 'undefined') { bgKey = null; applyBackground(); } layApply();
+}
+
 const layOn = () => L.on;
 
 /* ---------- data ---------- */
 function layRecent(n) {
   const G = games();
-  const played = G.filter((g) => g.lastPlayed).sort((a, b) => b.lastPlayed - a.lastPlayed);
-  const rest = G.filter((g) => !g.lastPlayed).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || byName(a, b));
+  const played = G.filter(inRecent).sort((a, b) => b.lastPlayed - a.lastPlayed);
+  const rest = G.filter((g) => !inRecent(g)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || byName(a, b));
   const pins = (S.config.pins || []).map((id) => G.find((g) => g.id === id)).filter(Boolean);
   const out = [...pins]; for (const g of played.concat(rest)) if (!out.includes(g)) out.push(g);
   return out.slice(0, n);
@@ -55,6 +62,7 @@ function covHTML(g, cls = '') {
 }
 function covFill(el) {
   const id = el.dataset.cov; if (!id || el.dataset.done) return;
+  if (S.config.boxStyle === 'names') { el.classList.add('named'); return; } // "Names only": every game in the same plain box
   el.dataset.done = '1';
   const put = (c) => {
     if (!c || !el.isConnected) return;
@@ -229,7 +237,9 @@ function layClock(fmt) {
   if (fmt === 'ampm') return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
-function profileName() { return (S.config.profileName || '').trim() || 'Player 1'; }
+// the name of whoever's playing: the same name everywhere (Profiles, the home screen and Settings)
+function profileName() { const id = S.config.activeProfile || 'main'; const p = (S.config.profiles || []).find((x) => x.id === id); return ((p && p.name) || (id === 'main' ? S.config.profileName : '') || '').trim() || 'Player 1'; }
+async function renameProfile(n) { n = String(n || '').trim().slice(0, 24); if (!n) return; const id = S.config.activeProfile || 'main'; let list = (S.config.profiles || []).slice(); if (!list.length) list = [{ id: 'main', name: 'Player 1' }]; if (list.some((x) => x.id === id)) list = list.map((x) => (x.id === id ? { ...x, name: n } : x)); else list.push({ id, name: n }); S.config.profiles = list; S.config.profileName = n; await window.api.saveConfig({ profiles: list, profileName: n }); if (typeof layRefresh === 'function') layRefresh(); }
 function weekHours() { const log = S.config.playLog || {}; let t = 0; for (let i = 0; i < 7; i++) { const k = dayKeyJs(Date.now() - i * 864e5); for (const v of Object.values(log[k] || {})) t += v; } return t; }
 
 /* ---------- mounting ---------- */
@@ -237,7 +247,7 @@ function layApply(first) {
   const e = layEntry();
   const id = e.base;
   const want = id !== 'aero';
-  document.body.classList.forEach((c) => { if (c.startsWith('L-')) document.body.classList.remove(c); });
+  [...document.body.classList].forEach((c) => { if (c.startsWith('L-')) document.body.classList.remove(c); });
   if (!want) {
     if (L.on) { L.on = false; cancelAnimationFrame(L.raf); if (L.def && L.def.unmount) L.def.unmount(); $('#lay').innerHTML = ''; $('#layBg').innerHTML = ''; document.body.classList.remove('lay'); stack = [buildTop()]; clearShelf(); render(true); }
     L.id = e.id; L.def = null; applyLayVars(); return;
@@ -282,7 +292,13 @@ function layInput(btn) {
   if (btn === 'l3') { musicToggle(); return true; }
   if (btn === 'r3') { musicNext(1); return true; }
   if (S.config.randomBtn && btn === S.config.randomBtn && S.config.randomOn !== false && typeof pickRandomGame === 'function') { pickRandomGame(); return true; }
-  return L.def.input(btn) !== false;
+  // a move that goes nowhere (the end of a row or list) always gives the edge bump, in every style
+  const dir = ['left', 'right', 'up', 'down'].includes(btn);
+  const sig = () => { try { return JSON.stringify([L.def.st, typeof layTop === 'function' ? layTop() : null, L.lib || null, L.view || null]); } catch { return Math.random(); } };
+  const s0 = dir ? sig() : null, c0 = sndCount, e0 = dir ? $('#lay .sel') : null;
+  const r = L.def.input(btn) !== false;
+  if (dir && sndCount === c0 && sig() === s0 && $('#lay .sel') === e0 && !$('#boot')) sndPlay('edge');
+  return r;
 }
 function layRefresh() { if (L.on && L.def) L.def.draw(true); }
 setInterval(() => { if (L.on && L.def && L.def.tick) L.def.tick(); }, 10000);
@@ -300,7 +316,7 @@ const SND_PACKS = {
   x360: { name: 'Click', move: [['square', 3000, 0.008, 0.025], ['triangle', 1400, 0.02, 0.04]], tab: [['triangle', 1000, 0.05, 0.05, 0, 1300]], open: [['triangle', 800, 0.06, 0.05, 0, 1200]], back: [['triangle', 1000, 0.06, 0.05, 0, 700]], launch: [['sine', 523, 0.2, 0.05], ['sine', 1046, 0.25, 0.035, 0.07]], error: [['square', 220, 0.12, 0.04]] },
   wii: { name: 'Bubble', move: [['sine', 1046, 0.05, 0.04, 0, 1396]], tab: [['sine', 784, 0.07, 0.05, 0, 1175]], open: [['sine', 659, 0.07, 0.05], ['sine', 988, 0.1, 0.05, 0.07]], back: [['sine', 988, 0.07, 0.05], ['sine', 659, 0.1, 0.05, 0.07]], launch: [['sine', 523, 0.1, 0.05], ['sine', 659, 0.1, 0.05, 0.1], ['sine', 784, 0.2, 0.05, 0.2]], error: [['sine', 330, 0.12, 0.05], ['sine', 262, 0.15, 0.05, 0.12]] },
   retro: { name: 'Retro', move: [['square', 1200, 0.03, 0.03]], tab: [['square', 900, 0.04, 0.03]], open: [['square', 660, 0.04, 0.03], ['square', 1320, 0.06, 0.03, 0.04]], back: [['square', 1320, 0.04, 0.03], ['square', 660, 0.06, 0.03, 0.04]], launch: [['square', 523, 0.08, 0.03], ['square', 784, 0.08, 0.03, 0.08], ['square', 1046, 0.15, 0.03, 0.16]], error: [['square', 150, 0.2, 0.04]] },
-  wood: { name: 'Wood', move: [['triangle', 420, 0.03, 0.07, 0, 300]], tab: [['triangle', 330, 0.04, 0.07, 0, 250]], open: [['triangle', 300, 0.06, 0.08, 0, 220], ['triangle', 600, 0.04, 0.04, 0.04]], back: [['triangle', 360, 0.05, 0.07, 0, 240]], launch: [['sine', 392, 0.25, 0.05], ['sine', 523, 0.3, 0.04, 0.08]], error: [['triangle', 160, 0.12, 0.07]] },
+  wood: { name: 'Wood', move: [['triangle', 760, 0.035, 0.07, 0, 560]], tab: [['triangle', 640, 0.045, 0.07, 0, 480]], open: [['triangle', 580, 0.06, 0.08, 0, 430], ['triangle', 1160, 0.04, 0.04, 0.04]], back: [['triangle', 680, 0.05, 0.07, 0, 460]], launch: [['sine', 523, 0.25, 0.05], ['sine', 784, 0.3, 0.04, 0.08]], error: [['triangle', 420, 0.12, 0.07]] },
   silent: { name: 'No sounds' },
 };
 let sndCtx = null; const sndBuf = {};
@@ -309,17 +325,27 @@ function sndPackId() {
   const p = S.config.soundPack && S.config.soundPack !== 'auto' ? S.config.soundPack : (o.soundPack && o.soundPack !== 'auto' ? o.soundPack : (L.on && L.def && L.def.sound) || null);
   return p;
 }
+// Low notes sound quiet on laptop and phone speakers, so they get a boost, and every pack is evened out to the same loudness.
+const sndLoud = (type, f, v) => v * (f < 900 ? Math.min(3.2, Math.pow(900 / f, 0.9)) : 1) * (type === 'square' ? 0.6 : type === 'triangle' ? 0.9 : 1);
+const sndGain = (pk) => { if (pk._g) return pk._g; const m = pk.move && pk.move[0]; pk._g = m ? Math.max(0.6, Math.min(3, sndLoud('sine', 700, 0.05) / sndLoud(m[0], m[1], m[3]))) : 1; return pk._g; };
+// the bump when you can't go any further, in the pack's own sound
+const sndEdge = (pk) => { const m = pk.move[0]; const t = m[0] === 'square' ? 'triangle' : m[0]; const f = Math.max(520, Math.min(900, m[1] * 0.6)); return [[t, f, 0.07, m[3] * 1.4], [t, f * 0.8, 0.09, m[3] * 1.2, 0.06]]; };
+let sndCount = 0;
 function sndPlay(ev) {
+  sndCount++;
   if (!S.config || S.config.sounds === false) return;
   const vol = (S.config.soundVolume ?? 0.8);
   const file = (S.config.soundFiles || {})[ev];
   try {
     sndCtx = sndCtx || new AudioContext();
     if (file) { sndFile(file, vol); return; }
-    const pid = sndPackId(); if (!pid) return blip({ move: 700, tab: 600, open: 520, back: 420, launch: 880, error: 200 }[ev] || 700, ev === 'launch' ? .12 : .06, .05 * vol / 0.8, true);
-    const pk = SND_PACKS[pid] || SND_PACKS.aero; const notes = pk[ev] || pk.move; if (!notes) return;
-    const t0 = sndCtx.currentTime;
-    for (const [type, f, dur, v, delay = 0, f2] of notes) {
+    if (!file && ev === 'edge') { const f2 = (S.config.soundFiles || {}).error; if (f2) { sndFile(f2, vol); return; } }
+    const pid = sndPackId(); if (!pid) return blip({ move: 700, tab: 600, open: 520, back: 420, launch: 880, error: 520, edge: 520 }[ev] || 700, ev === 'launch' ? .12 : .06, .05 * vol / 0.8, true);
+    const pk = SND_PACKS[pid] || SND_PACKS.aero; if (!pk.move) return;
+    const notes = ev === 'edge' || ev === 'error' ? sndEdge(pk) : pk[ev] || pk.move;
+    const t0 = sndCtx.currentTime; const pg = sndGain(pk);
+    for (const [type, f, dur, v0, delay = 0, f2] of notes) {
+      const v = Math.min(0.22, sndLoud(type, f, v0) * pg);
       const o = sndCtx.createOscillator(), g = sndCtx.createGain();
       o.type = type; o.frequency.setValueAtTime(f, t0 + delay); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + delay + dur);
       g.gain.setValueAtTime(0.0001, t0 + delay); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * vol * 1.25), t0 + delay + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + dur);

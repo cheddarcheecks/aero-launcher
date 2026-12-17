@@ -143,13 +143,13 @@ async function openProfiles() {
   openModal(`<div class="mhead"><h2>Who's playing?</h2><button class="round" id="mx">✕</button></div>
     <div class="mbody"><div class="profs">${list.map((x, i) => `<button class="prof ${x.id === p.active ? 'on' : ''}" data-p="${x.id}"><span style="background:${cols[i % cols.length]}">${esc((x.name || '?').slice(0, 1).toUpperCase())}</span><b>${esc(x.name)}</b>${x.id === p.active ? '<small>playing now</small>' : ''}</button>`).join('')}<button class="prof add" id="pAdd"><span>＋</span><b>Add profile</b></button></div>
       <p class="muted">Each profile has its own playtime, favourites, backlog, pins and home screen. Games, music and emulator saves are shared.</p>
-      <div class="toggle"><button class="btn small grey" id="pRen">Rename this profile</button>${p.active !== 'main' ? '<button class="btn small red" id="pDel">Delete this profile</button>' : ''}</div></div>`);
+      <div class="toggle"><button class="btn small grey" id="pRen">Rename this profile</button>${list.length > 1 ? '<button class="btn small red" id="pDel">Delete this profile</button>' : ''}</div></div>`);
   $('#mx').onclick = closeModal;
   const save = async (lst) => { S.config.profiles = lst; await window.api.saveConfig({ profiles: lst }); };
   $('#modalBox').querySelectorAll('.prof[data-p]').forEach((b) => (b.onclick = async () => { const id = b.dataset.p; closeModal(); if (id === p.active) return; await window.api.feat('profile', id); toast('Hi ' + (list.find((x) => x.id === id) || {}).name + '!'); }));
   $('#pAdd').onclick = () => namePrompt('New profile', '', async (n) => { const lst = list.slice(); if (!lst.some((x) => x.id === 'main')) lst.unshift({ id: 'main', name: S.config.profileName || 'Player 1' }); lst.push({ id: 'p' + Date.now().toString(36), name: n }); await save(lst); openProfiles(); });
-  $('#pRen').onclick = () => namePrompt('Rename profile', (list.find((x) => x.id === p.active) || {}).name || '', async (n) => { const lst = list.map((x) => (x.id === p.active ? { ...x, name: n } : x)); if (!lst.some((x) => x.id === p.active)) lst.push({ id: p.active, name: n }); await save(lst); S.config.profileName = n; await window.api.saveConfig({ profileName: n }); openProfiles(); });
-  const del = $('#pDel'); if (del) del.onclick = () => confirmModal('Delete this profile?', 'Its playtime, favourites and backlog are removed. Games, music and saves aren’t touched.', 'Delete', async () => { const gone = p.active; await window.api.feat('profile', 'main'); await save(list.filter((x) => x.id !== gone)); toast('Profile deleted'); }, () => openProfiles());
+  $('#pRen').onclick = () => namePrompt('Rename profile', (list.find((x) => x.id === p.active) || {}).name || '', async (n) => { S.config.activeProfile = p.active; S.config.profiles = list; await renameProfile(n); toast('Renamed to ' + n); openProfiles(); });
+  const del = $('#pDel'); if (del) del.onclick = () => confirmModal('Delete this profile?', 'Its playtime, favourites and backlog are removed. Games, music and saves aren’t touched.', 'Delete', async () => { const r = await window.api.feat('profile-delete', p.active); if (r && r.list) S.config.profiles = r.list; toast(r ? 'Profile deleted. Hi ' + ((r.list || []).find((x) => x.id === r.active) || {}).name + '!' : 'Couldn’t delete it'); }, () => openProfiles());
 }
 
 /* ---------------- Emulator setup guides ---------------- */
@@ -323,4 +323,13 @@ async function importLayout() {
   if (j.sounds && Object.keys(j.sounds).length) { const sf = {}; for (const [k, d] of Object.entries(j.sounds)) { const s2 = await window.api.feat('save-data-file', d); if (s2) sf[k] = s2.path; } patch.soundFiles = sf; }
   if (j.soundPack) patch.soundPack = j.soundPack;
   await saveLay(patch); toast('Added “' + m.name + '”'); tab = 'home'; openSettings();
+}
+
+/* backlog straight from a game's ⋯ menu */
+function openBacklogPick(g) {
+  openModal(`<div class="mhead"><h2>Backlog: ${esc(g.name)}</h2><button class="round" id="mx">✕</button></div>
+    <div class="mbody"><div class="blrow">${BACKLOG.map(([k, t, ic]) => `<button class="btn ${((g.backlog || '') === k) ? '' : 'grey'}" data-blp="${k}">${ic ? ic + ' ' : ''}${esc(t)}</button>`).join('')}</div>
+    <p class="muted">Games you mark show up in the <b>Backlog</b> box on the home screen and in the library.</p></div>`);
+  $('#mx').onclick = closeModal;
+  $('#modalBox').querySelectorAll('[data-blp]').forEach((b) => (b.onclick = async () => { await setGame(g, { backlog: b.dataset.blp || null }); closeModal(); toast(b.dataset.blp ? 'Backlog: ' + blName(b.dataset.blp) : 'Backlog cleared'); rebuild(); if (typeof layRefresh === 'function') layRefresh(); }));
 }

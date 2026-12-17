@@ -315,7 +315,7 @@ async function launch(id, opts = {}) {
   }
   if (r.ok) {
     const onBattery = (() => { try { return powerMonitor.isOnBatteryPower(); } catch { return false; } })();
-    if (onBattery && cfg.batteryWarn !== false) r.battery = true;
+    if (onBattery && cfg.batteryWarn !== false) { r.battery = true; setTimeout(() => achPopup({ kind: 'warn', title: 'You’re on battery', sub: 'Plug in so your graphics card runs at full speed' }), 3500); }
     if (cfg.gameBoost || (!onBattery && cfg.boostWhenPlugged !== false)) tools.boostOn().catch(() => {});
     const sm = !opts.safe && (cfg.games[id] || {}).screenMode;
     if (sm) tools.setScreenMode(sm).catch(() => {});
@@ -944,6 +944,16 @@ app.whenReady().then(async () => {
       case 'yt-music': { const g = library.find((x) => x.id === a); return ytMusicPlay(g, b); }
       case 'yt-music-stop': ytMusicStop(); return true;
       case 'profile': return setProfile(a);
+      case 'profile-delete': {
+        const list = (cfg.profiles && cfg.profiles.length ? cfg.profiles : [{ id: 'main', name: cfg.profileName || 'Player 1' }]).slice();
+        if (list.length < 2 || !list.some((x) => x.id === a)) return false;
+        if ((cfg.activeProfile || 'main') === a) { const next = list.find((x) => x.id !== a); feat.switchProfile(cfg, next.id); }
+        if (cfg.profileData) delete cfg.profileData[a];
+        cfg.profiles = list.filter((x) => x.id !== a); saveCfg();
+        if (win && !win.isDestroyed()) win.webContents.send('library-changed', { ...stateForRenderer(), added: [], removed: 0, profile: true });
+        return { active: cfg.activeProfile || 'main', list: cfg.profiles };
+      }
+      case 'popup': if (a && typeof a.title === 'string') achPopup({ kind: a.kind === 'warn' ? 'warn' : 'info', title: a.title.slice(0, 80), sub: String(a.sub || '').slice(0, 120) }); return true;
       case 'profiles': return { active: cfg.activeProfile || 'main', list: cfg.profiles || [{ id: 'main', name: cfg.profileName || 'Player 1' }] };
       case 'sunshine': { const p = [path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Sunshine', 'sunshine.exe')]; const exe = p.find((x) => fs.existsSync(x)); let inst = null; try { inst = fs.readdirSync(path.join(app.getPath('downloads'), 'Game Launcher')).find((f) => /^Sunshine.*\.msi$/i.test(f)); } catch {} return { installed: !!exe, installer: inst ? path.join(app.getPath('downloads'), 'Game Launcher', inst) : null }; }
       case 'sunshine-open': shell.openExternal('https://localhost:47990'); return true;

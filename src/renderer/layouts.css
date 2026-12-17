@@ -731,3 +731,9 @@ body.dark .sc, body.lay .sc { background: rgba(127,127,127,.14); }
 
 #updBar { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 900; border: 0; border-radius: 999px; padding: 10px 18px; background: #2fbf71; color: #fff; font: 800 15px 'Nunito', sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.3); cursor: pointer; }
 #updBar b { margin-left: 10px; background: rgba(0,0,0,.2); padding: 3px 10px; border-radius: 999px; }
+/* Minimal in light mode: a light background too, so the writing is readable */
+body.L-minimal:not(.L-dark) .mn-idle { background: radial-gradient(120% 90% at 50% 30%, #ffffff, #e4e6ea); }
+/* "Names only": every game in the same plain box */
+.lcov.named .lph { background: linear-gradient(170deg, #2b2f36, #15171b) !important; }
+body.L-minimal:not(.L-dark) #layBg { background: radial-gradient(120% 90% at 50% 30%, #ffffff, #e4e6ea); }
+body.L-minimal.L-dark #layBg { background: #0b0c0f; }

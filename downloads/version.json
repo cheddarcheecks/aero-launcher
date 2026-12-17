@@ -1,8 +1,8 @@
 {
-  "version": "2.1.0",
-  "notes": "Achievement pop-ups, controller screenshots and clips, sharing layouts, automatic updates, and game shortcuts on your phone's home screen.",
+  "version": "2.2.0",
+  "notes": "Fixes from testing: one light/dark setting, readable text in every style, edge sounds in every style, even sound levels, PS5 controller ✕ fix, Backlog box, Continue Playing can be trimmed or cleared, Player 1 can be renamed or deleted, battery warnings show over games.",
   "asar": "app.asar",
-  "sha256": "7d710689a8a06d39d8d40ff574e61ed0c3e8c7d88dacad42b8885bef8904e205",
+  "sha256": "24ee9f760bdf33f31d313bfdfc4485867a3e1a206db617eb1bc35e7074c643f5",
   "apk": "Aero-Launcher-for-Android.apk",
-  "apkVersion": "1.6"
+  "apkVersion": "1.6.1"
 }

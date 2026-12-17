@@ -47,8 +47,8 @@ function homeTabHTML() {
   if (mine.length) h += `<div class="section-h">My layouts</div><div class="lpick">${mine.map((m) => card(m.id, m.name, 'Based on ' + (LAYOUTS[m.base] || {}).name)).join('')}</div>`;
   h += `<div class="section-h">Customise ${esc(e.name || def.name)} <small>${esc(def.desc || '')}</small></div>`;
   // ----- simple options -----
-  if (base !== 'aero') h += `<label class="toggle"><input type="checkbox" data-lo="dark" ${dark ? 'checked' : ''}> Dark mode</label>`;
-  else h += `<p class="muted">Aero Original's colours, theme packs and box style are in <b>Music &amp; Look</b>. Dark mode is there too.</p>`;
+  h += `<div class="toggle">Light or dark <span class="seg" style="display:inline-flex">${[['auto', '◐ Match the style'], ['dark', '☾ Dark'], ['light', '☀ Light']].map(([k, t]) => `<button data-mode="${k}" class="${(S.config.mode || 'auto') === k ? 'on' : ''}">${t}</button>`).join('')}</span></div>`;
+  if (base === 'aero') h += `<p class="muted">Aero Original's colours, theme packs and box style are in <b>Music &amp; Look</b>.</p>`;
   if (base === 'ps4') h += `<div class="toggle">Theme colour ${swatches('theme', Object.entries(def.themes).map(([k, v]) => [k, v[0], v[2]]), o.theme || 'blue')}</div>`;
   if (base === 'xone') h += `<div class="toggle">Accent colour ${swatches('accent', Object.entries(def.accents).map(([k, v]) => [k, v[0], v[1]]), o.accent || '')}</div>`;
   if (base === 'x360' || base === 'grid') h += `<div class="toggle">Accent colour ${swatches('accent', [['', base === 'x360' ? '#109010' : '#3d8bff', 'Default'], ['#e81123', '#e81123', 'Red'], ['#ff8c00', '#ff8c00', 'Orange'], ['#744da9', '#744da9', 'Purple'], ['#0078d7', '#0078d7', 'Blue'], ['#e3008c', '#e3008c', 'Pink']], o.accent || '')}</div>`;
@@ -68,7 +68,7 @@ function homeTabHTML() {
       <label class="toggle"><input type="checkbox" data-lo="hints" ${o.hints !== false ? 'checked' : ''}> Show button hints</label>
       ${['ps5', 'ps4'].includes(base) ? `<label class="toggle"><input type="checkbox" data-lo="content" ${o.content !== false ? 'checked' : ''}> Show the row of extra cards under the games</label>` : ''}
       ${!['ps4', 'xone', 'x360', 'grid', 'ps3', 'shelf'].includes(base) ? `<div class="toggle">Highlight colour <input type="color" data-lo="accent" value="${o.accent || '#3d8bff'}"> <button class="btn small grey" id="loAccClear">Default</button></div>` : ''}
-      <div class="toggle">Profile name <input type="text" id="loProf" value="${esc(S.config.profileName || '')}" placeholder="Player 1" style="max-width:260px"><button class="btn small" id="loProfSave">Save</button></div>`;
+      <div class="toggle">Profile name <input type="text" id="loProf" value="${esc(profileName())}" placeholder="Player 1" style="max-width:260px"><button class="btn small" id="loProfSave">Save</button></div>`;
   }
   // ----- sounds -----
   const sf = S.config.soundFiles || {};
@@ -85,7 +85,8 @@ function swatches(key, list, cur) {
 }
 function wireHome(b) {
   const redraw = () => { const sc = $('#sbody').scrollTop; drawTab(); $('#sbody').scrollTop = sc; refreshModalNav(true); };
-  b.querySelectorAll('[data-lay]').forEach((x) => (x.onclick = async () => { const id = x.dataset.lay; await saveLay({ layout: id }); sndPlay('open'); redraw(); toast('Home screen: ' + (LAYOUTS[id] ? LAYOUTS[id].name : (S.config.myLayouts.find((m) => m.id === id) || {}).name)); }));
+  b.querySelectorAll('[data-lay]').forEach((x) => (x.onclick = async () => { const id = x.dataset.lay; await saveLay({ layout: id }); sndPlay('open'); redraw(); toast('Home screen: ' + (LAYOUTS[id] ? LAYOUTS[id].name : (S.config.myLayouts.find((m) => m.id === id) || {}).name)); if (layOpts().startup !== 'off') setTimeout(() => { sessionStorage.removeItem('aeroBooted'); layStartup(true); }, 150); }));
+  b.querySelectorAll('[data-mode]').forEach((x) => (x.onclick = async () => { await setMode(x.dataset.mode); redraw(); }));
   b.querySelectorAll('[data-lo]').forEach((x) => x.addEventListener(x.type === 'color' ? 'input' : 'change', async () => { const v = x.type === 'checkbox' ? x.checked : x.value; await setLayOpt(x.dataset.lo, v); if (x.type !== 'color') redraw(); }));
   b.querySelectorAll('[data-sw]').forEach((x) => (x.onclick = async () => { await setLayOpt(x.dataset.sw, x.dataset.v); sndPlay('move'); redraw(); }));
   const on = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
@@ -97,7 +98,7 @@ function wireHome(b) {
   on('loImport', importLayout);
   on('sndAdv', () => { homeAdv = !homeAdv; redraw(); });
   on('loAccClear', async () => { await setLayOpt('accent', ''); redraw(); });
-  on('loProfSave', async () => { const v = ($('#loProf').value || '').trim().slice(0, 24); await saveLay({ profileName: v }); toast('Profile name saved'); });
+  on('loProfSave', async () => { const v = ($('#loProf').value || '').trim().slice(0, 24); if (!v) return toast('Type a name first'); await renameProfile(v); toast('Profile renamed to ' + v); });
   on('loReset', () => confirmModal('Reset this style?', 'Its colours, background and options go back to how they started. Your games and music aren’t touched.', 'Reset', async () => {
     const id = curLayId(); if (id.startsWith('my-')) { const m = S.config.myLayouts.find((x) => x.id === id); if (m) m.opts = {}; await saveLay({ myLayouts: S.config.myLayouts }); }
     else { const all = { ...(S.config.layoutOpts || {}) }; delete all[id]; await saveLay({ layoutOpts: all }); }
