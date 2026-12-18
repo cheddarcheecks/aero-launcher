@@ -479,9 +479,12 @@ let updInfo = null;
 let finderRun = null;
 async function updCheck(force) {
   if (process.env.LAUNCHER_MOCK) return null;
-  if (!force && (cfg.autoUpdate === false || Date.now() - (cfg.updCheckedT || 0) < 6 * 3600e3)) return updInfo;
-  updInfo = await x2.checkUpdate(require('electron').net, app.getVersion());
-  cfg.updCheckedT = Date.now(); saveCfg();
+  // checked every time the launcher opens and every 3 hours while it's open (it used to wait 6 hours between
+  // checks even across restarts, so a new version could take hours to show up)
+  if (!force && cfg.autoUpdate === false) return updInfo;
+  const r = await x2.checkUpdate(require('electron').net, app.getVersion());
+  if (!r || !r.ok) return updInfo; // offline: try again next time
+  updInfo = r; cfg.updCheckedT = Date.now(); saveCfg();
   if (updInfo && updInfo.newer && win && !win.isDestroyed()) win.webContents.send('update', updInfo);
   return updInfo;
 }
@@ -812,12 +815,14 @@ function createWindow() {
 
 app.whenReady().then(async () => {
   setTimeout(makeStartMenuShortcut, 4000);
+  // update check doesn't wait for the game scan, so a slow scan can't hold it up
+  setTimeout(() => updCheck().catch(() => {}), 20000); setInterval(() => updCheck().catch(() => {}), 3 * 3600e3);
   cfgFile = path.join(app.getPath('userData'), 'config.json');
   loadCfg();
   covers.init(app.getPath('userData'));
   const scanP = scanAll();
   if (process.platform === 'darwin') { try { app.dock && app.dock.setIcon(path.join(__dirname, '..', 'build', 'icon.png')); } catch {} }
-  scanP.then(() => { setTimeout(() => updCheck().catch(() => {}), 30000); watchDownloads(); setTimeout(() => autoMusic().catch(() => {}), 20000); setTimeout(virusTick, 120000); }).catch(() => {});
+  scanP.then(() => { watchDownloads(); setTimeout(() => autoMusic().catch(() => {}), 20000); setTimeout(virusTick, 120000); }).catch(() => {});
 
   ipcMain.handle('get-state', async () => { await scanP; return { ...stateForRenderer(), mock: !!process.env.LAUNCHER_MOCK }; });
   ipcMain.handle('rescan', async () => { covers.clearMisses(); emuCache = null; await scanAll(); lastScan = Date.now(); setupWatchers(); return stateForRenderer(); });

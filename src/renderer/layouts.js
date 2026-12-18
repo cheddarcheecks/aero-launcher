@@ -273,7 +273,7 @@ function layApply(first) {
   layHints();
 }
 // a button guide along the bottom of every home screen style (Switch, PS3 and Xbox 360 draw their own, in their own look)
-const OWN_HINTS = ['switch', 'ps3', 'x360'];
+const OWN_HINTS = ['switch', 'ps3', 'x360', 'club'];
 function layHints() {
   let el = $('#lhints'); if (!el) { el = document.createElement('div'); el.id = 'lhints'; document.body.appendChild(el); }
   const base = L.on && L.def ? layEntry(L.id).base : null;
