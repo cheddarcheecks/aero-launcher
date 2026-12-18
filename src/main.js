@@ -877,6 +877,8 @@ function createWindow() {
 app.whenReady().then(async () => {
   setTimeout(makeStartMenuShortcut, 4000);
   setTimeout(setLauncherGpu, 5000);
+  // a half-finished update from before (the old copy was still open): clear it so the next update starts clean
+  setTimeout(() => { try { const ofs = require('original-fs'); const u = app.getAppPath() + '.update'; if (ofs.existsSync(u) && Date.now() - ofs.statSync(u).mtimeMs > 120e3) ofs.unlinkSync(u); } catch {} }, 8000);
   // update check doesn't wait for the game scan, so a slow scan can't hold it up
   setTimeout(() => updCheck().catch(() => {}), 20000); setInterval(() => updCheck().catch(() => {}), 3 * 3600e3);
   cfgFile = path.join(app.getPath('userData'), 'config.json');

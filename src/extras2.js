@@ -39,7 +39,15 @@ function applyUpdateAndRestart(app, appPath) {
   const dir = path.dirname(appPath); const exe = process.execPath;
   if (process.platform === 'win32') {
     const script = path.join(os.tmpdir(), 'aero-update.cmd');
-    fs.writeFileSync(script, `@echo off\r\ntimeout /t 2 /nobreak >nul\r\ncd /d "${dir}"\r\ncopy /y "app.asar" "app backup before auto-update.asar" >nul\r\nmove /y "app.asar.update" "app.asar" >nul\r\nstart "" "${exe}" --after-update\r\n`);
+    const exeName = path.basename(exe);
+    // Wait for the old launcher to really close (its app file stays locked until then), retrying the swap for up to
+    // 30 seconds and closing any copy that is stuck. Only start the launcher again once the new file is in place.
+    fs.writeFileSync(script, [
+      '@echo off', `cd /d "${dir}"`, 'ping -n 3 127.0.0.1 >nul',
+      'copy /y "app.asar" "app backup before auto-update.asar" >nul', 'set n=0', ':try',
+      'move /y "app.asar.update" "app.asar" >nul 2>&1', 'if not exist "app.asar.update" goto done',
+      'set /a n=n+1', `if %n%==10 taskkill /im "${exeName}" /f >nul 2>&1`, 'if %n% geq 30 goto done',
+      'ping -n 2 127.0.0.1 >nul', 'goto try', ':done', `start "" "${exe}" --after-update`, ''].join('\r\n'));
     spawn('cmd.exe', ['/c', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   } else {
     const q = (s) => "'" + s.replace(/'/g, "'\\''") + "'";
@@ -47,6 +55,7 @@ function applyUpdateAndRestart(app, appPath) {
     spawn('sh', ['-c', `sleep 2; cd ${q(dir)}; cp app.asar 'app backup before auto-update.asar'; mv app.asar.update app.asar; ${relaunch}`], { detached: true, stdio: 'ignore' }).unref();
   }
   app.quit();
+  setTimeout(() => app.exit(0), 3000); // never let anything hold the old copy open
 }
 
 /* ---------------- Quick capture: Xbox Game Bar does the capturing ---------------- */

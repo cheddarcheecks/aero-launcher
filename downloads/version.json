@@ -1,8 +1,8 @@
 {
-  "version": "2.3.12",
-  "notes": "No more YouTube adverts or wrong songs on game boxes. Settings, styles, box pictures and music now stay saved (only one Aero Launcher runs at a time). Free up now also frees your graphics card. Updates now pop up by themselves.",
+  "version": "2.3.14",
+  "notes": "Updates now install properly (before, the old version could stay in place after restarting). No more YouTube adverts or wrong songs on game boxes. Settings, styles, box pictures and music now stay saved.",
   "asar": "app.asar",
-  "sha256": "6ca26e29beed3adf731d6afbc1965373ab855c8b42f50cc6820992762c88e7af",
+  "sha256": "aae3088427df63831e7d619f6fa4fa767b4d9aeb611f327800b280a42130b3e7",
   "apk": "Aero-Launcher-for-Android.apk",
   "apkVersion": "1.6.1"
 }
