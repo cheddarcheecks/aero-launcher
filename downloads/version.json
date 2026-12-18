@@ -1,8 +1,8 @@
 {
-  "version": "2.3.14",
-  "notes": "Updates now install properly (before, the old version could stay in place after restarting). No more YouTube adverts or wrong songs on game boxes. Settings, styles, box pictures and music now stay saved.",
+  "version": "2.3.16",
+  "notes": "Your settings, home screen style and game music now always stay, including after updates (an old hidden copy of Aero Launcher could save old settings over them). Updates now install properly. No more YouTube adverts on game boxes.",
   "asar": "app.asar",
-  "sha256": "aae3088427df63831e7d619f6fa4fa767b4d9aeb611f327800b280a42130b3e7",
+  "sha256": "52ca5c123543f554a9bc992d68f2ef0d3dd8a67ae4b6449f82c07d02ec43ccf4",
   "apk": "Aero-Launcher-for-Android.apk",
   "apkVersion": "1.6.1"
 }

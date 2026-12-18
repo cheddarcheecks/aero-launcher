@@ -1,6 +1,6 @@
 {
   "name": "aero-launcher",
-  "version": "2.3.14",
+  "version": "2.3.16",
   "description": "Aero Launcher: a console-style game launcher for Steam, Xbox app and emulated games",
   "main": "src/main.js",
   "keywords": [],

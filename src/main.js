@@ -769,6 +769,12 @@ function makeDesktopShortcut(force) {
 /* On laptops with two graphics chips, run the launcher on the power-saving one (Windows' own per-app graphics
    setting), so the main graphics card is completely free for games and the battery lasts longer. A menu barely needs
    any power. Takes effect from the next time Aero Launcher opens. Turn off in Settings → Tools. */
+function closeOldCopies() {
+  if (process.platform !== 'win32' || process.env.LAUNCHER_MOCK) return;
+  const exe = path.basename(process.execPath).replace(/'/g, "''");
+  const script = `$me=${process.pid}; Get-CimInstance Win32_Process -Filter "Name='${exe}'" | Where-Object { $_.ProcessId -ne $me -and $_.ParentProcessId -ne $me -and ([string]$_.CommandLine) -notmatch '--type=' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+  execFileQuiet('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script]);
+}
 function setLauncherGpu() {
   if (process.platform !== 'win32' || process.env.LAUNCHER_MOCK) return;
   const key = 'HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences', exe = process.execPath;
@@ -877,6 +883,9 @@ function createWindow() {
 app.whenReady().then(async () => {
   setTimeout(makeStartMenuShortcut, 4000);
   setTimeout(setLauncherGpu, 5000);
+  // older versions of Aero Launcher (before only one copy could run) can still be running hidden with old settings,
+  // saving them over yours now and then: close any such copy (only main launcher processes, never this one's helpers)
+  setTimeout(closeOldCopies, 1500);
   // a half-finished update from before (the old copy was still open): clear it so the next update starts clean
   setTimeout(() => { try { const ofs = require('original-fs'); const u = app.getAppPath() + '.update'; if (ofs.existsSync(u) && Date.now() - ofs.statSync(u).mtimeMs > 120e3) ofs.unlinkSync(u); } catch {} }, 8000);
   // update check doesn't wait for the game scan, so a slow scan can't hold it up

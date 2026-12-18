@@ -44,7 +44,7 @@ function applyUpdateAndRestart(app, appPath) {
     // 30 seconds and closing any copy that is stuck. Only start the launcher again once the new file is in place.
     fs.writeFileSync(script, [
       '@echo off', `cd /d "${dir}"`, 'ping -n 3 127.0.0.1 >nul',
-      'copy /y "app.asar" "app backup before auto-update.asar" >nul', 'set n=0', ':try',
+      'copy /y "app.asar" "app backup before auto-update.asar" >nul', `copy /y "${path.join(app.getPath('userData'), 'config.json')}" "${path.join(app.getPath('userData'), 'config backup before auto-update.json')}" >nul`, 'set n=0', ':try',
       'move /y "app.asar.update" "app.asar" >nul 2>&1', 'if not exist "app.asar.update" goto done',
       'set /a n=n+1', `if %n%==10 taskkill /im "${exeName}" /f >nul 2>&1`, 'if %n% geq 30 goto done',
       'ping -n 2 127.0.0.1 >nul', 'goto try', ':done', `start "" "${exe}" --after-update`, ''].join('\r\n'));
