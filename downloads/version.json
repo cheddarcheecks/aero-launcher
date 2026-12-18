@@ -1,8 +1,8 @@
 {
-  "version": "2.3.0",
-  "notes": "Opens on the home screen style you used last, profile pictures, console boxes on every home screen, a button guide on every style, Find all my games, a countdown to cancel starting a game, even sound levels, and Smooth mode for slower PCs.",
+  "version": "2.3.1",
+  "notes": "Aero Launcher now shows up in the Windows search bar and Start menu. Opens on the home screen style you used last, profile pictures, console boxes on every home screen, a button guide on every style, Find all my games, a countdown to cancel starting a game, even sound levels, and Smooth mode for slower PCs.",
   "asar": "app.asar",
-  "sha256": "ed252518d413b414987d26fe6e96ea879ba98fc292ed16c5acd4e855fe4993cb",
+  "sha256": "89c38b442f550646d6bb8e3acd7c396ba3fa27a870fda9d77b345b728aceec78",
   "apk": "Aero-Launcher-for-Android.apk",
   "apkVersion": "1.6.1"
 }

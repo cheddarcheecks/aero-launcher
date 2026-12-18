@@ -711,6 +711,21 @@ function makeDesktopShortcut(force) {
     return ok;
   } catch { return false; }
 }
+// Start menu shortcut, so Aero Launcher shows up when you type its name in the Windows search bar.
+// Checked every time it opens: it's put back if it's missing or still points at an old copy of the launcher.
+function makeStartMenuShortcut() {
+  if (process.platform !== 'win32' || !app.isPackaged || cfg.startMenuShortcut === false) return false;
+  try {
+    const ico = path.join(app.getPath('userData'), 'Aero Launcher.ico');
+    if (!fs.existsSync(ico)) fs.copyFileSync(path.join(__dirname, '..', 'build', 'aero.ico'), ico);
+    const dir = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+    fs.mkdirSync(dir, { recursive: true });
+    const lnk = path.join(dir, 'Aero Launcher.lnk'), target = process.execPath;
+    let ok = false; try { const l = shell.readShortcutLink(lnk); ok = l.target && path.resolve(l.target).toLowerCase() === path.resolve(target).toLowerCase(); } catch {}
+    if (ok) return true;
+    return shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'replace' : 'create', { target, cwd: path.dirname(target), icon: ico, iconIndex: 0, description: 'Aero Launcher: all your games in one place', appUserModelId: 'Aero Launcher' });
+  } catch { return false; }
+}
 function applyLoginItem() {
   try { if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!cfg.startWithWindows }); } catch {}
 }
@@ -796,6 +811,7 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
+  setTimeout(makeStartMenuShortcut, 4000);
   cfgFile = path.join(app.getPath('userData'), 'config.json');
   loadCfg();
   covers.init(app.getPath('userData'));
