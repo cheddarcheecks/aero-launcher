@@ -39,7 +39,7 @@ function applyUpdateAndRestart(app, appPath) {
   const dir = path.dirname(appPath); const exe = process.execPath;
   if (process.platform === 'win32') {
     const script = path.join(os.tmpdir(), 'aero-update.cmd');
-    fs.writeFileSync(script, `@echo off\r\ntimeout /t 2 /nobreak >nul\r\ncd /d "${dir}"\r\ncopy /y "app.asar" "app backup before auto-update.asar" >nul\r\nmove /y "app.asar.update" "app.asar" >nul\r\nstart "" "${exe}"\r\n`);
+    fs.writeFileSync(script, `@echo off\r\ntimeout /t 2 /nobreak >nul\r\ncd /d "${dir}"\r\ncopy /y "app.asar" "app backup before auto-update.asar" >nul\r\nmove /y "app.asar.update" "app.asar" >nul\r\nstart "" "${exe}" --after-update\r\n`);
     spawn('cmd.exe', ['/c', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   } else {
     const q = (s) => "'" + s.replace(/'/g, "'\\''") + "'";

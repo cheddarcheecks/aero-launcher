@@ -37,6 +37,21 @@ if (process.platform === 'win32') app.setAppUserModelId('Aero Launcher');
 
 let cfgFile, cfg, win, steamPath = null, library = [];
 
+/* Only one Aero Launcher at a time. A second copy (Start-up, Steam, the Start menu, a desktop shortcut) just
+   brings the open one to the front. Two copies running together each kept their own settings and saved over
+   each other, which is how a home screen style or background could go back to an old one. */
+const INST = Date.now();
+let gotLock = !!process.env.LAUNCHER_MOCK || app.requestSingleInstanceLock();
+if (!gotLock) {
+  // straight after an update the old copy may still be closing: wait for it rather than giving up
+  if (process.argv.includes('--after-update')) {
+    const t0 = Date.now();
+    while (!gotLock && Date.now() - t0 < 12000) { const until = Date.now() + 400; while (Date.now() < until) {} gotLock = app.requestSingleInstanceLock(); }
+  }
+  if (!gotLock) app.exit(0);
+}
+app.on('second-instance', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+
 function defaults() {
   return {
     minimizeOnLaunch: true, startFullscreen: false, steamPath: '', groupConsoles: true, sounds: true,
@@ -60,8 +75,13 @@ function loadCfg() {
   try { cfg = Object.assign(defaults(), read(cfgFile + '.bak')); return; } catch {}
   cfg = defaults(); cfgBroken = true; // no good copy at all: don't overwrite anything until something changes
 }
+let cfgStale = false;
 function saveCfg() {
   try {
+    if (cfgStale) return;
+    // if a newer copy of Aero Launcher has started since this one, its settings win: never save old ones over them
+    try { const disk = JSON.parse(fs.readFileSync(cfgFile, 'utf8')); if (disk && disk._inst && disk._inst > INST) { cfgStale = true; setTimeout(() => app.quit(), 500); return; } } catch {}
+    cfg._inst = INST;
     const txt = JSON.stringify(cfg, null, 2);
     const tmp = cfgFile + '.tmp';
     fs.writeFileSync(tmp, txt);
