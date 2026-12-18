@@ -186,10 +186,28 @@ Get-Process | Where-Object { $_.SessionId -eq $me -and $skip -notcontains $_.Pro
   let j = {}; try { j = JSON.parse(out) || {}; } catch {}
   const ids = [].concat(j.lowered || []).map(Number).filter(Boolean);
   lowered = [...new Set([...lowered, ...ids])];
-  return { ok: true, freed: Math.max(0, os.freemem() - before), trimmed: j.trimmed || 0, lowered: ids.length };
+  const gpuPaused = opts.pauseWallpaper === false ? [] : await pauseWallpapers().catch(() => []);
+  return { ok: true, freed: Math.max(0, os.freemem() - before), trimmed: j.trimmed || 0, lowered: ids.length, gpuPaused };
+}
+// GPU: animated-wallpaper apps draw on the graphics card all the time, even under a game. Pause them (they have
+// their own pause command) and play them again when you're back in the launcher.
+let pausedWall = [];
+async function pauseWallpapers() {
+  if (process.platform !== 'win32') return [];
+  const out = await ps(`$ErrorActionPreference='SilentlyContinue'; $r=@(); foreach($n in 'wallpaper64','wallpaper32'){ $p=Get-Process -Name $n | Select-Object -First 1; if($p -and $p.Path){ $r+=$p.Path } }; $r -join "\n"`, 15000);
+  const exes = String(out || '').split(/\r?\n/).map((x) => x.trim()).filter((x) => /wallpaper(32|64)\.exe$/i.test(x));
+  for (const exe of exes) await run(exe, ['-control', 'pause']);
+  pausedWall = [...new Set([...pausedWall, ...exes])];
+  return exes.length ? ['Wallpaper Engine'] : [];
+}
+async function resumeWallpapers() {
+  const exes = pausedWall; pausedWall = [];
+  for (const exe of exes) await run(exe, ['-control', 'play']);
+  return exes.length;
 }
 // Put background apps back to normal priority
 async function restorePriority() {
+  resumeWallpapers().catch(() => {});
   if (!lowered.length || process.platform !== 'win32') return 0;
   const ids = lowered; lowered = [];
   await ps(`$ErrorActionPreference='SilentlyContinue'; foreach($i in @(${ids.join(',')})){ try { (Get-Process -Id $i).PriorityClass='Normal' } catch {} }`);

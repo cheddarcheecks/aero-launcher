@@ -15,7 +15,7 @@ LAYOUTS.shinobi = {
   desc: 'A ninja fighting-game menu: an ink-brush banner, a huge painted title for each box, games on slanted plates and a big cover. Made for a moving video background.',
   st: { fi: 0, sels: {} },
   homeSel() { return 0; },
-  boxes() { return [{ key: 'recent', name: 'Continue', games: layRecent(30), cat: null }, ...layFilters().filter((f) => !f.sub), ...storeActsRow().map((a) => ({ key: 'act-' + a.act, name: a.act === 'random' ? 'Random' : a.act === 'library' ? 'Library' : a.name, act: a.act, games: [] }))]; },
+  boxes() { return [{ key: 'recent', name: 'Continue', games: layRecent(30), cat: null }, ...layFilters().filter((f) => !f.sub && f.key !== 'recent'), ...storeActsRow().map((a) => ({ key: 'act-' + a.act, name: a.act === 'random' ? 'Random' : a.act === 'library' ? 'Library' : a.name, act: a.act, games: [] }))]; },
   draw() {
     const root = $('#lay'); const st = this.st; const c = layTop();
     $('#layBg').innerHTML = layWallpaper('<div class="sh-bgd"><div class="sh-moon"></div><div class="sh-cloud"></div></div>');

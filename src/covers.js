@@ -268,6 +268,18 @@ async function getCover(game, sysDef, steamPath, custom) {
         `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${game.appid}/header.jpg`,
         `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appid}/header.jpg`,
       ]) if (await download(u, wide)) return { file: wide, wide: true };
+      // newer store pictures live at addresses only Steam's own app details give out
+      try {
+        const r = await net.fetch(`https://store.steampowered.com/api/appdetails?appids=${game.appid}&filters=basic`);
+        const d = r.ok ? ((await r.json())[game.appid] || {}).data || {} : {};
+        if (d.header_image && await download(d.header_image, wide)) return { file: wide, wide: true };
+        // demos and playtests: use the full game's picture
+        if (d.fullgame && d.fullgame.appid) for (const u of [`https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${d.fullgame.appid}/library_600x900_2x.jpg`, `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${d.fullgame.appid}/library_600x900.jpg`]) if (await download(u, tall)) return { file: tall, src: 'steam' };
+      } catch {}
+      // Steam's own copy of the wide picture on this PC
+      const lh = steamPath && path.join(steamPath, 'appcache', 'librarycache', String(game.appid), 'header.jpg');
+      if (lh && exists(lh)) return { file: lh, wide: true };
+      const st = await steamSearchCover(String(game.name || '').replace(/\b(demo|playtest|prologue|beta)\b/gi, '').trim(), tall, wide); if (st) return st;
     } else if (game.source === 'rom') {
       // 1. image next to the game, or in a "covers" folder
       const dir = path.dirname(game.path);
@@ -302,7 +314,8 @@ async function getCover(game, sysDef, steamPath, custom) {
     else if (game.source === 'custom') {
       const st = await shortcutCover(game, sysDef, tall, wide); if (st) return st;
     }
-    try { fs.writeFileSync(none, ''); } catch {}
+    // only remember "no picture" when the PC is online: offline it just means we couldn't look
+    try { if (net.isOnline()) fs.writeFileSync(none, ''); } catch {}
     return null;
   });
 }

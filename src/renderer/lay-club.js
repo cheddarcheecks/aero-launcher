@@ -12,7 +12,7 @@ LAYOUTS.club = {
   st: { zone: 'menu', mi: 0, sels: {} },
   homeSel() { return 0; },
   menu() {
-    const fs = [{ key: 'recent', name: 'Continue', games: layRecent(30), cat: null }, ...layFilters().filter((f) => !f.sub)];
+    const fs = [{ key: 'recent', name: 'Continue', games: layRecent(30), cat: null }, ...layFilters().filter((f) => !f.sub && f.key !== 'recent')];
     const acts = storeActsRow().map((a) => ({ name: a.act === 'random' ? 'Pick for me' : a.act === 'library' ? 'Library' : a.name, act: a.act }));
     return [...fs.map((f) => ({ ...f, kind: 'f' })), ...acts.map((a) => ({ ...a, kind: 'act' }))];
   },

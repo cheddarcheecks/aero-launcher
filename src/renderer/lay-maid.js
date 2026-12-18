@@ -12,7 +12,7 @@ LAYOUTS.maid = {
   st: { zone: 'games', mi: 0, sels: {} },
   homeSel() { return 0; },
   menu() {
-    const fs = [{ key: 'recent', name: 'Today\'s specials', games: layRecent(30), cat: null }, ...layFilters().filter((f) => !f.sub)];
+    const fs = [{ key: 'recent', name: 'Today\'s specials', games: layRecent(30), cat: null }, ...layFilters().filter((f) => !f.sub && f.key !== 'recent')];
     const acts = storeActsRow().map((a) => ({ name: a.act === 'random' ? 'Chef\'s choice' : a.act === 'library' ? 'Full menu' : a.act === 'store' ? 'Shop' : a.name, act: a.act }));
     return [...fs.map((f) => ({ ...f, kind: 'f' })), ...acts.map((a) => ({ ...a, kind: 'act' }))];
   },

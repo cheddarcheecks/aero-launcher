@@ -835,7 +835,7 @@ app.whenReady().then(async () => {
     saveCfg(); return true;
   });
   ipcMain.handle('get-cover', async (_, id) => {
-    if (process.env.LAUNCHER_MOCK) return null;
+    if (process.env.LAUNCHER_MOCK) return process.env.MOCK_COVER ? { url: pathToFileURL(process.env.MOCK_COVER).href, wide: /wide/.test(id), square: false, src: 'scan' } : null;
     const g = library.find((x) => x.id === id);
     if (!g) return null;
     const sys = allSystems().find((s) => s.id === g.system);

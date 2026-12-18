@@ -1050,8 +1050,8 @@ async function freeUpUI() {
   if (!$('#fuGo')) return;
   b.disabled = false; b.textContent = '⚡ Free up now';
   if (!r || !r.ok) { $('#fuRes').textContent = "Couldn't free anything up."; return; }
-  $('#fuRes').innerHTML = `<b>Done:</b> ${r.freed >= 50e6 ? fmtB(r.freed) + ' of memory freed, ' : ''}${r.trimmed} apps trimmed${r.lowered ? `, ${r.lowered} busy background app${r.lowered === 1 ? '' : 's'} turned down until you come back to the launcher` : ''}.`;
-  toast(r.freed >= 50e6 ? `Freed ${fmtB(r.freed)} of memory` : 'Background apps trimmed');
+  $('#fuRes').innerHTML = `<b>Done:</b> ${r.freed >= 50e6 ? fmtB(r.freed) + ' of memory freed, ' : ''}${r.trimmed} apps trimmed${r.lowered ? `, ${r.lowered} busy background app${r.lowered === 1 ? '' : 's'} turned down until you come back to the launcher` : ''}${(r.gpuPaused || []).length ? `, ${r.gpuPaused.join(' and ')} paused to free up your graphics card (it plays again when you come back here)` : ''}.`;
+  toast(r.freed >= 50e6 ? `Freed ${fmtB(r.freed)} of memory${(r.gpuPaused || []).length ? ' and paused ' + r.gpuPaused.join(', ') : ''}` : 'Background apps trimmed');
   busyUI();
 }
 function drawSys(s) {
@@ -2222,7 +2222,7 @@ fit();
   window.api.onEmuUpdates((l) => { S.config.emuUpdates = { t: Date.now(), list: l || [] }; drawUpdateDot(); if (l && l.some((x) => x.update) && S.config.emuUpdateCheck !== false) toast('Emulator update ready • Settings → Storage & Updates'); });
   drawUpdateDot();
   window.api.onYt(onYtState);
-  window.api.onVisible((v) => { document.body.classList.toggle('paused', !v); document.querySelectorAll('.bglayer video').forEach((x) => (v ? x.play().catch(() => {}) : x.pause())); });
+  window.api.onVisible((v) => { document.body.classList.toggle('paused', !v); document.querySelectorAll('.bglayer video, #layBg video, #lay video').forEach((x) => (v ? x.play().catch(() => {}) : x.pause())); });
   window.api.onRemote((k) => { lastInput = 'pad'; padPress(k); });
   window.api.onPlayed((d) => {
     const g = S.library.find((x) => x.id === d.id); if (g) { g.playtime = d.playtime; if (d.resume) g.resume = d.resume; }
