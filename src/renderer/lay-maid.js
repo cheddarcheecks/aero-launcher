@@ -46,7 +46,7 @@ LAYOUTS.maid = {
     const i = Math.min(st.sels[f.key] || 0, Math.max(0, games.length - 1)); st.sels[f.key] = i;
     row.querySelectorAll('.md-g').forEach((e, k) => e.classList.toggle('sel', st.zone === 'games' && k === i));
     const s = row.children[i];
-    if (s) row.scrollTo({ left: Math.max(0, s.offsetLeft - row.clientWidth / 2 + s.offsetWidth / 2), behavior: 'smooth' });
+    if (s) { const fresh = !row._shown; row._shown = 1; row.scrollTo({ left: Math.max(0, s.offsetLeft - row.clientWidth / 2 + s.offsetWidth / 2), behavior: fresh ? 'instant' : 'smooth' }); }
   },
   sel() {
     const st = this.st; const root = $('#lay'); const f = this.cur(); if (!f) return;

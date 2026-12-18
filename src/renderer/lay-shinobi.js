@@ -52,7 +52,7 @@ LAYOUTS.shinobi = {
     const i = Math.min(st.sels[f.key] || 0, Math.max(0, n - 1)); st.sels[f.key] = i;
     const row = root.querySelector('.shi-row');
     row.querySelectorAll('.shi-g').forEach((e, k) => e.classList.toggle('sel', k === i));
-    const s = row.children[i]; if (s) row.scrollTo({ left: Math.max(0, s.offsetLeft - row.clientWidth / 2 + s.offsetWidth / 2), behavior: 'smooth' });
+    const s = row.children[i]; if (s) { const fresh = !row._shown; row._shown = 1; row.scrollTo({ left: Math.max(0, s.offsetLeft - row.clientWidth / 2 + s.offsetWidth / 2), behavior: fresh ? 'instant' : 'smooth' }); }
     const g = f.games[i];
     const port = root.querySelector('.shi-port');
     port.innerHTML = g ? `<div class="shi-pc">${covHTML(g)}</div>` : f.act ? `<div class="shi-pa">${ico(actItem(f.act).icon)}</div>` : '';

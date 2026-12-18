@@ -1,8 +1,8 @@
 {
-  "version": "2.3.5",
-  "notes": "Each home screen style can keep several backgrounds to switch between (Settings \u2192 Home Screen \u2192 Your backgrounds). New Shinobi home screen style (a ninja fighting-game menu), and Club, Dragon Caf\u00e9 and Shinobi now show under Anime styles in Settings \u2192 Home Screen. New Dragon Caf\u00e9 home screen style (a cosy maid-caf\u00e9 look). New Club home screen style (a cute visual-novel look), and updates now show up as soon as you open the launcher. Aero Launcher now shows up in the Windows search bar and Start menu. Opens on the home screen style you used last, profile pictures, console boxes on every home screen, a button guide on every style, Find all my games, a countdown to cancel starting a game, even sound levels, and Smooth mode for slower PCs.",
+  "version": "2.3.6",
+  "notes": "Club, Dragon Caf\u00e9 and Shinobi no longer jump back to the first game while you scroll. Each home screen style can keep several backgrounds to switch between (Settings \u2192 Home Screen \u2192 Your backgrounds). New Shinobi home screen style (a ninja fighting-game menu), and Club, Dragon Caf\u00e9 and Shinobi now show under Anime styles in Settings \u2192 Home Screen. New Dragon Caf\u00e9 home screen style (a cosy maid-caf\u00e9 look). New Club home screen style (a cute visual-novel look), and updates now show up as soon as you open the launcher. Aero Launcher now shows up in the Windows search bar and Start menu. Opens on the home screen style you used last, profile pictures, console boxes on every home screen, a button guide on every style, Find all my games, a countdown to cancel starting a game, even sound levels, and Smooth mode for slower PCs.",
   "asar": "app.asar",
-  "sha256": "c22c83af44c328f8eeeb4d15cc3230e69116419311cbf2e201e205eafd320270",
+  "sha256": "1a858f81b6eaa8d7ea7074d3ab2c5189d5d327dc6b4638474570b6e27547d2a8",
   "apk": "Aero-Launcher-for-Android.apk",
   "apkVersion": "1.6.1"
 }
