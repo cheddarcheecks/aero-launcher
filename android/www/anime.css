@@ -1,0 +1,67 @@
+/* ---------- Anime styles: Club, Dragon Café, Shinobi ---------- */
+.sgrp { margin: 10px 4px 6px; font-size: 13px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+/* your own backgrounds */
+body.hasbg #bg { background: var(--ubg) center / cover no-repeat !important; }
+body.hasbg #bg::before, body.hasbg #bg::after { display: none !important; }
+.ubg { margin: 8px 0 10px; }
+.ubg-list { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; padding: 4px 2px; }
+.ubg-it { width: 132px; height: 76px; border-radius: 12px; border: 3px solid transparent; background: #222 center / cover no-repeat; padding: 0; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+.ubg-it.on { border-color: #2aa7e0; }
+.ubg-it.f:focus { outline: 3px solid #fff; outline-offset: 2px; }
+.ubg-x { margin-left: -24px; margin-top: -6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.75); color: #fff; font-size: 12px; font-weight: 900; z-index: 1; position: relative; }
+.ubg-list .btn { align-self: center; }
+
+/* Club: pink stripes, polka dots, a visual-novel text box */
+body.S-club #bg { background: radial-gradient(circle at 20% 30%, rgba(255,255,255,.55) 0 3px, transparent 4px) 0 0 / 46px 46px, repeating-linear-gradient(135deg, #ffe3f1 0 26px, #fff3f9 26px 52px); }
+body.S-club.dark #bg { background: radial-gradient(circle at 20% 30%, rgba(255,255,255,.08) 0 3px, transparent 4px) 0 0 / 46px 46px, repeating-linear-gradient(135deg, #2b1c2a 0 26px, #33212f 26px 52px); }
+body.S-club .box { border-radius: 12px; overflow: hidden; border: 4px solid #fff; box-shadow: 0 8px 18px rgba(190,70,130,.25); }
+body.S-club .box .hdr { background: #ff8fc4 !important; color: #fff; font-style: normal; }
+body.S-club .box.sel, body.S-club .box.f:focus, body.S-club .gcard.f:focus .case { border-color: #ff6fae; box-shadow: 0 0 0 4px rgba(255,111,174,.35), 0 16px 30px rgba(190,70,130,.35) !important; }
+body.S-club #caption { left: 14px; right: 14px; padding: 22px 18px 14px; border-radius: 16px; background: rgba(255,255,255,.92); border: 3px solid #ffb3d6; box-shadow: 0 8px 20px rgba(190,70,130,.25); text-shadow: none; text-align: left; }
+body.S-club #caption b { position: absolute; top: -18px; left: 16px; padding: 2px 18px; border-radius: 10px 10px 0 0; background: #ffb3d6; color: #fff; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 18px; letter-spacing: 0; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.S-club #caption span { color: #6b4a5c; font-size: 15px; }
+body.S-club.dark #caption { background: rgba(40,24,36,.92); } body.S-club.dark #caption span { color: #f3d5e4; }
+body.S-club .tab.on { background: #ff8fc4; color: #fff; }
+
+/* Dragon Café: warm cream, dragon-scale trim, polaroid cards, a speech bubble */
+body.S-maid #bg { background: radial-gradient(circle at 50% 120%, rgba(95,164,99,.18) 0 18px, transparent 19px) 0 0 / 36px 24px, linear-gradient(160deg, #ffd9a8, #fff4e3 55%, #ffe1c2); }
+body.S-maid.dark #bg { background: radial-gradient(circle at 50% 120%, rgba(95,164,99,.12) 0 18px, transparent 19px) 0 0 / 36px 24px, linear-gradient(160deg, #3b2617, #241812); }
+body.S-maid .box { border-radius: 4px; overflow: hidden; border: 8px solid #fffdf8; border-bottom-width: 22px; box-shadow: 0 10px 22px rgba(120,70,20,.3); }
+body.S-maid .box:nth-child(odd) { rotate: -2deg; } body.S-maid .box:nth-child(even) { rotate: 2deg; }
+body.S-maid .box .hdr { background: #5fa463 !important; color: #fff; font-style: normal; }
+body.S-maid .box.sel, body.S-maid .box.f:focus { rotate: 0deg; box-shadow: 0 0 0 4px #ff9f1a, 0 18px 30px rgba(120,70,20,.4) !important; }
+body.S-maid .gcard.f:focus .case { box-shadow: 0 0 0 4px #ff9f1a !important; }
+body.S-maid #caption { left: 20px; right: 20px; padding: 12px 16px; border-radius: 22px; background: #fffdf8; border: 3px solid #5fa463; box-shadow: 0 8px 20px rgba(120,70,20,.25); text-shadow: none; }
+body.S-maid #caption::after { content: ''; position: absolute; left: 50%; top: -14px; margin-left: -12px; border: 12px solid transparent; border-top: 0; border-bottom: 14px solid #5fa463; }
+body.S-maid #caption b { color: #c0601a; font-size: 30px; }
+body.S-maid #caption span { color: #6a4a2e; }
+body.S-maid.dark #caption { background: #2d1f15; } body.S-maid.dark #caption span { color: #f2dcc4; } body.S-maid.dark #caption b { color: #ffb45c; }
+body.S-maid .tab.on { background: #ff9f1a; color: #fff; }
+
+/* Shinobi: red moon, ink brush strokes, slanted plates */
+body.S-shinobi #bg { background: radial-gradient(circle at 50% 22%, #ff4b4b 0 17vmin, #b3121f 22vmin, rgba(179,18,31,0) 23vmin), radial-gradient(circle at 50% 22%, rgba(255,40,40,.35), transparent 40vmin), linear-gradient(180deg, #12060a, #3a0b12 55%, #7a1420); }
+body.S-shinobi.light #bg { background: radial-gradient(circle at 50% 22%, #ff6b6b 0 17vmin, #d23a3a 22vmin, rgba(210,58,58,0) 23vmin), linear-gradient(180deg, #f6e9dc, #e8c9b0 60%, #d09a80); }
+body.S-shinobi .box { border-radius: 0; overflow: hidden; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%); }
+body.S-shinobi .box .hdr { background: #111 !important; color: #fff; }
+body.S-shinobi .box.sel, body.S-shinobi .box.f:focus { box-shadow: none !important; filter: drop-shadow(0 0 0 #fff) brightness(1.08); outline: none; }
+body.S-shinobi .box.sel::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 5px #ff9a1f; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%); pointer-events: none; }
+body.S-shinobi .gcard.f:focus .case { box-shadow: 0 0 0 4px #ff9a1f !important; }
+body.S-shinobi #caption b { display: inline-block; padding: 6px 34px 8px; transform: rotate(-2deg); background: linear-gradient(95deg, transparent 0, #0b0b0b 6%, #0b0b0b 92%, transparent 100%); color: #fff; font-size: 40px; letter-spacing: .04em; }
+body.S-shinobi #caption span { display: block; margin-top: 6px; color: #ffcf8a; }
+body.S-shinobi.light #caption span { color: #5a1a12; }
+body.S-shinobi .tab.on { background: #b3121f; color: #fff; }
+
+/* start-up screens */
+.bcl { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; background: radial-gradient(circle at 20% 30%, rgba(255,255,255,.55) 0 3px, transparent 4px) 0 0 / 46px 46px, repeating-linear-gradient(135deg, #ffe3f1 0 26px, #fff3f9 26px 52px); }
+.bcl-t { padding: 12px 26px; border-radius: 14px; background: #fff; border: 3px solid #ffb3d6; color: #c2407e; font: 900 22px 'Nunito', sans-serif; animation: bclin .8s .5s both; }
+@keyframes bclin { from { opacity: 0; transform: translateY(14px); } }
+.bmd { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: linear-gradient(160deg, #ffd9a8, #fff4e3 55%, #ffe1c2); }
+.bmd-frill { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: radial-gradient(circle at 50% 0, #fffdf8 0 18px, transparent 19px) 0 0 / 36px 40px; }
+.bmd-t { color: #c0601a; font: 900 26px 'Nunito', sans-serif; animation: bclin .8s .5s both; }
+.bsn { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #12060a, #3a0b12 55%, #7a1420); overflow: hidden; }
+.bsn-moon { position: absolute; left: 50%; top: 50%; width: 70vmin; height: 70vmin; margin: -35vmin 0 0 -35vmin; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #ff4b4b, #b3121f 70%); box-shadow: 0 0 80px rgba(255,40,40,.6); animation: bsnm 2.4s ease-out both; }
+@keyframes bsnm { from { transform: scale(.6); opacity: 0; } }
+.bsn-brush { position: relative; padding: 26px 60px; background: linear-gradient(95deg, transparent 0, #0b0b0b 8%, #0b0b0b 90%, transparent 100%); transform: rotate(-3deg); animation: bsnb .5s .5s both; }
+@keyframes bsnb { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.bsn .bootlogo { width: 56vw; max-width: 360px; }
+body.light.S-club #logo, body.light.S-maid #logo { filter: invert(1) hue-rotate(180deg) saturate(1.4); }

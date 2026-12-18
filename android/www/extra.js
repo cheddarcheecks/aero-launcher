@@ -284,7 +284,7 @@ function aiSheet() {
 }
 /* ---------- profiles on the phone ---------- */
 function profList() { const l = st.profiles && st.profiles.length ? st.profiles.slice() : []; if (!l.some((p) => p.id === 'main') && !st.mainGone) l.unshift({ id: 'main', name: 'Player 1' }); return l; }
-const PPER = ['favs', 'recent', 'backlog', 'cols', 'playLog', 'style', 'mode', 'soundPack'];
+const PPER = ['favs', 'recent', 'backlog', 'cols', 'playLog', 'style', 'mode', 'soundPack', 'styleBgs'];
 function phoneProfile(id) {
   const cur = st.profile || 'main'; if (cur === id) return;
   st.profData = st.profData || {}; const keep = {}; for (const k of PPER) { keep[k] = st[k]; delete st[k]; } st.profData[cur] = keep;
