@@ -294,6 +294,19 @@ async function aiDo(a) {
 }
 
 /* ---------------- Auto-updates ---------------- */
+// A new version opens its update window by itself once (so it works with just a controller), then stays as a
+// button at the top until you update. Never on top of a game or something you're in the middle of.
+function updPopupOnce(info) {
+  if (!info || !info.newer) return;
+  let seen = ''; try { seen = localStorage.getItem('updSeen') || ''; } catch {}
+  if (seen === info.latest) return;
+  const tryOpen = (n) => {
+    if (document.hidden || !document.hasFocus() || modalOpen || document.getElementById('boot')) { if (n < 120) setTimeout(() => tryOpen(n + 1), 5000); return; }
+    try { localStorage.setItem('updSeen', info.latest); } catch {}
+    openUpdate(info);
+  };
+  tryOpen(0);
+}
 function updBanner(info) {
   if (document.getElementById('updBar') || !info || !info.newer) return;
   const b = document.createElement('button'); b.id = 'updBar'; b.innerHTML = `⬆ Aero Launcher ${esc(info.latest)} is ready <b>Update</b>`;

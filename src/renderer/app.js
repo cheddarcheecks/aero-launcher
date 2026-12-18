@@ -2218,7 +2218,7 @@ fit();
   window.api.onLibrary(onLibraryChanged);
   window.api.onCrashed(onCrashed);
   window.api.onFinder(finderEvent);
-  window.api.onUpdate((d) => { if (d.info) { updBanner(d.info); } if (d.pct != null) { const e = $('#updPct'); if (e) e.textContent = d.pct + '%'; } });
+  window.api.onUpdate((d) => { if (d.info) { updBanner(d.info); updPopupOnce(d.info); } if (d.pct != null) { const e = $('#updPct'); if (e) e.textContent = d.pct + '%'; } });
   window.api.onVirus((d) => { if (d && d.result && d.result.ok && !d.result.clean) toast('⚠ Virus check: ' + (d.result.threats || []).join(', ') + ' found. ' + (d.result.note || ''), 7000); });
   window.api.onEmuUpdates((l) => { S.config.emuUpdates = { t: Date.now(), list: l || [] }; drawUpdateDot(); if (l && l.some((x) => x.update) && S.config.emuUpdateCheck !== false) toast('Emulator update ready • Settings → Storage & Updates'); });
   drawUpdateDot();
