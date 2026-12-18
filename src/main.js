@@ -13,6 +13,7 @@ const social = require('./social');
 const { Remote } = require('./remote');
 const more = require('./more');
 const padcombo = require('./padcombo');
+const homebtn = require('./homebtn');
 const feat = require('./features');
 const ai = require('./ai');
 const x2 = require('./extras2');
@@ -560,6 +561,15 @@ function closeRunningEmulators() {
   }
 }
 function execFileQuiet(exe, args) { try { require('child_process').execFile(exe, args, { windowsHide: true, timeout: 8000 }, () => {}); } catch {} }
+// PS / Xbox / Home button: bring Aero Launcher to the front on its home screen (the game keeps running)
+let homeT = 0;
+function homePressed() {
+  if (cfg.homeButton === false || !win || win.isDestroyed()) return;
+  const now = Date.now(); if (now - homeT < 800) return; homeT = now;
+  bringBackLauncher();
+  win.webContents.send('go-home');
+}
+function syncHomeBtn() { if (cfg.homeButton !== false && !process.env.LAUNCHER_MOCK) homebtn.start(homePressed); else homebtn.stop(); }
 function bringBackLauncher() {
   if (!win || win.isDestroyed()) return;
   try { if (win.isMinimized()) win.restore(); win.show(); win.setAlwaysOnTop(true); win.focus(); win.moveTop(); setTimeout(() => { try { win.setAlwaysOnTop(false); } catch {} }, 600); } catch {}
@@ -900,7 +910,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('get-state', async () => { await scanP; return { ...stateForRenderer(), mock: !!process.env.LAUNCHER_MOCK }; });
   ipcMain.handle('rescan', async () => { covers.clearMisses(); emuCache = null; await scanAll(); lastScan = Date.now(); setupWatchers(); return stateForRenderer(); });
   ipcMain.handle('check-new', async () => { if (Date.now() - lastScan > 60e3) rescanAndNotify('focus'); return true; });
-  ipcMain.handle('save-config', async (_, patch) => { Object.assign(cfg, patch); saveCfg(); if ('launcherLowGpu' in patch) setLauncherGpu(); if ('virusOn' in patch || 'virusDownloads' in patch) { try { dlWatch && dlWatch.close(); } catch {} dlWatch = null; watchDownloads(); } if ('musicMatchLocal' in patch || 'musicSteamOst' in patch || 'musicDirs' in patch) autoMusic().catch(() => {}); return true; });
+  ipcMain.handle('save-config', async (_, patch) => { Object.assign(cfg, patch); saveCfg(); if ('launcherLowGpu' in patch) setLauncherGpu(); if ('homeButton' in patch) syncHomeBtn(); if ('virusOn' in patch || 'virusDownloads' in patch) { try { dlWatch && dlWatch.close(); } catch {} dlWatch = null; watchDownloads(); } if ('musicMatchLocal' in patch || 'musicSteamOst' in patch || 'musicDirs' in patch) autoMusic().catch(() => {}); return true; });
   ipcMain.handle('set-game', async (_, id, patch) => {
     const st = (cfg.games[id] = Object.assign(cfg.games[id] || {}, patch));
     for (const k of Object.keys(st)) if (st[k] == null || st[k] === false) delete st[k];
@@ -1201,6 +1211,7 @@ app.whenReady().then(async () => {
   applyLoginItem();
   makeDesktopShortcut(false);
   createWindow();
+  syncHomeBtn();
   scanP.then(() => { lastScan = Date.now(); setupWatchers(); refreshXbox(); });
   setInterval(() => refreshXbox(), 30 * 60e3);
   // backups: shortly after start, then every 6 hours (only when saves changed)
@@ -1220,4 +1231,4 @@ app.on('window-all-closed', () => app.quit());
 // Closing the main window closes Aero Launcher completely. Hidden helper windows (the YouTube soundtrack player,
 // achievement pop-ups) used to keep it running invisibly, still saving old settings over new ones.
 app.on('browser-window-created', (_e, w) => { setImmediate(() => { if (w === win) w.on('closed', () => { try { BrowserWindow.getAllWindows().forEach((x) => { try { x.destroy(); } catch {} }); } catch {} app.quit(); setTimeout(() => app.exit(0), 4000); }); }); });
-app.on('will-quit', () => { try { ytm && !ytm.isDestroyed() && ytm.destroy(); } catch {} try { padcombo.stop(); } catch {} try { dlWatch && dlWatch.close(); } catch {} try { spProc && spProc.kill(); } catch {} try { remote.stop(); } catch {} });
+app.on('will-quit', () => { try { ytm && !ytm.isDestroyed() && ytm.destroy(); } catch {} try { padcombo.stop(); } catch {} try { homebtn.stop(); } catch {} try { dlWatch && dlWatch.close(); } catch {} try { spProc && spProc.kill(); } catch {} try { remote.stop(); } catch {} });

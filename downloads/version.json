@@ -1,8 +1,8 @@
 {
-  "version": "2.3.18",
-  "notes": "Your settings, home screen style and game music now always stay, including after updates (an old hidden copy of Aero Launcher could save old settings over them). Updates now install properly. No more YouTube adverts on game boxes.",
+  "version": "2.3.19",
+  "notes": "New: press the PS button (or Xbox / Home button) on your controller to jump back to the Aero home screen at any time, even in the middle of a game. Turn it on or off in Settings → General.",
   "asar": "app.asar",
-  "sha256": "7714d6fd92693b00e7a78e88141153aeade74e7975c6200e7c8e8d55592d7d40",
+  "sha256": "ea6e2c5c6a93206b5ceb6fe6ac8eba8c5d644696d562491b6ad29413e830c0d8",
   "apk": "Aero-Launcher-for-Android.apk",
   "apkVersion": "1.6.1"
 }

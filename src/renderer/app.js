@@ -1867,6 +1867,7 @@ function drawTab() {
       <div class="toggle"><span id="verNow" class="muted" style="flex:1">Version…</span><button class="btn small" id="updNow">Check for updates</button></div>
       <div class="section-h">Profiles</div>
       <div class="toggle">Separate playtime, favourites and home screen for each person <button class="btn small" id="profBtn">Profiles</button></div>
+      <label class="toggle"><input type="checkbox" data-k="homeButton" ${draft.homeButton !== false ? 'checked' : ''}> Press the <b>PS / Xbox / Home button</b> to jump back to the Aero home screen, even in the middle of a game</label>
       <label class="toggle"><input type="checkbox" data-k="padCloseCombo" ${draft.padCloseCombo !== false ? 'checked' : ''}> Hold <b>Select + Start</b> on the controller to close an emulated game and come back</label>
       <label class="toggle"><input type="checkbox" data-k="startFullscreen" ${draft.startFullscreen ? 'checked' : ''}> Start in fullscreen</label>
       <label class="toggle"><input type="checkbox" data-k="startWithWindows" ${draft.startWithWindows ? 'checked' : ''}> Open Aero Launcher when Windows starts</label>
@@ -1975,7 +1976,7 @@ function setDraft(k, v) {
   if (k === 'musicVolume' && !audio.paused) audio.volume = v;
 }
 // settings added later; saved like the rest
-const EXTRA_KEYS = ['launcherLowGpu', 'backToLauncher', 'padCloseCombo', 'storeOn', 'randomOn', 'randomBtn', 'randomFrom', 'backlogOn', 'hltbOn', 'priceOn', 'newsOn', 'trailersOn', 'trailerSound', 'trailerDelay', 'sessionMins', 'virusOn', 'virusDownloads', 'virusQuickHours', 'virusFullDays', 'musicMatchLocal', 'musicSteamOst', 'spotifyOst', 'musicGenerated', 'ytOst', 'aiOn', 'achPopups', 'captureOn', 'autoUpdate', 'launchDelay', 'perfMode'];
+const EXTRA_KEYS = ['launcherLowGpu', 'backToLauncher', 'padCloseCombo', 'homeButton', 'storeOn', 'randomOn', 'randomBtn', 'randomFrom', 'backlogOn', 'hltbOn', 'priceOn', 'newsOn', 'trailersOn', 'trailerSound', 'trailerDelay', 'sessionMins', 'virusOn', 'virusDownloads', 'virusQuickHours', 'virusFullDays', 'musicMatchLocal', 'musicSteamOst', 'spotifyOst', 'musicGenerated', 'ytOst', 'aiOn', 'achPopups', 'captureOn', 'autoUpdate', 'launchDelay', 'perfMode'];
 async function saveSettings() {
   draft.franchises = draft.franchises.filter((f) => f.name && f.name.trim());
   draft.customGames = draft.customGames.filter((g) => g.name && g.target);
@@ -2106,6 +2107,20 @@ function padLog(pads) {
   const sig = pads.map((p) => p.id + '|' + p.mapping + '|' + p.buttons.map((b, i) => (b.pressed ? i : '')).filter((x) => x !== '').join(',') + '|' + p.axes.map((a) => (Math.abs(a) > 0.5 ? a.toFixed(1) : 0)).join(',')).join(' ;; ') + ' focus=' + document.hasFocus() + ' hidden=' + document.hidden;
   if (sig === padLog.last) return; padLog.last = sig; window.api.feat('pad-log', sig);
 }
+// PS / Xbox / Home button: close anything open and go back to the first screen of the home menu
+function goHomeScreen() {
+  const now = Date.now(); if (now - (goHomeScreen.t || 0) < 600) return; goHomeScreen.t = now;
+  lastInput = 'pad';
+  try { if (lb) closeLightbox(); } catch {}
+  try { if (osk) oskClose(false); } catch {}
+  try { if (pk) pkClose(null); } catch {}
+  try { if (modalOpen) closeModal(); } catch {}
+  try { if (ytOpen) window.api.tools('yt-close'); } catch {}
+  try {
+    if (typeof L !== 'undefined' && L.on) { if (L.ctx.length > 1) L.ctx = [L.ctx[0]]; L.def.draw(); }
+    else if (stack.length > 1) { clearShelf(); stack = [stack[0]]; render(true); }
+  } catch {}
+}
 function pollPads() {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
   try { padLog(pads); } catch {}
@@ -2133,6 +2148,10 @@ function pollPads() {
       else { if (B(12)) state.up = true; if (B(13)) state.down = true; if (B(14)) state.left = true; if (B(15)) state.right = true; }
       if (ay < -0.6) state.up = true; if (ay > 0.6) state.down = true; if (ax < -0.6) state.left = true; if (ax > 0.6) state.right = true;
     }
+    let homeNow = false;
+    for (const p of use) { const raw = p.mapping !== 'standard' && isPS(p); const hb = p.buttons[raw ? 12 : 16]; if (hb && hb.pressed) homeNow = true; }
+    if (homeNow && !padPrev.home && S.config.homeButton !== false) goHomeScreen();
+    padPrev.home = homeNow;
     const now = performance.now();
     for (const k in state) {
       if (state[k] && !padPrev[k]) { padPress(k); padRepeat[k] = now + 380; }
@@ -2225,6 +2244,7 @@ fit();
   window.api.onYt(onYtState);
   window.api.onVisible((v) => { document.body.classList.toggle('paused', !v); document.querySelectorAll('.bglayer video, #layBg video, #lay video').forEach((x) => (v ? x.play().catch(() => {}) : x.pause())); });
   window.api.onRemote((k) => { lastInput = 'pad'; padPress(k); });
+  window.api.onGoHome && window.api.onGoHome(() => goHomeScreen());
   window.api.onPlayed((d) => {
     const g = S.library.find((x) => x.id === d.id); if (g) { g.playtime = d.playtime; if (d.resume) g.resume = d.resume; }
     S.config.playLog = d.playLog;
