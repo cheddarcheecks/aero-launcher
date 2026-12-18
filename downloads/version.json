@@ -1,8 +1,8 @@
 {
-  "version": "2.3.21",
-  "notes": "New: use the PlayStation touchpad as a mouse on your PC (press to click, two fingers to right-click or scroll; pauses during games). Press the PS / Xbox / Home button to jump back to the Aero home screen at any time. The Share / Select button turns fullscreen on or off from anywhere in Aero Launcher.",
+  "version": "2.3.22",
+  "notes": "New: hold the PS button and press Options (Xbox + Menu) to close whatever game you are playing straight away. Use the PlayStation touchpad as a mouse, press PS to jump back to the Aero home screen, and press Share to turn fullscreen on or off from anywhere.",
   "asar": "app.asar",
-  "sha256": "774885a0069d67d60969e4c2e5288ef8b5c1545b8614919d4502d546c076e680",
+  "sha256": "81637cca7f8eb3aee6c3b3f78a91be87135b00e710563f3f5376f6fdb644250f",
   "apk": "Aero-Launcher-for-Android.apk",
   "apkVersion": "1.6.1"
 }

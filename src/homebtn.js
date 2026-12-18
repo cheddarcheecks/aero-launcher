@@ -1,3 +1,4 @@
+// Close button: hold PS (or Xbox) and press Options (or Menu) to close whatever game is in front straight away, then Aero comes back.
 // Home button: press the PlayStation button (or the Xbox / Home button) on the controller at any time,
 // even in the middle of a game, and Aero Launcher comes to the front on its home screen. The game keeps running.
 // Windows hides the controller from the launcher while a game has focus, so a small hidden helper reads it directly:
@@ -25,6 +26,23 @@ public static class AeroHome {
   [StructLayout(LayoutKind.Sequential)] public struct CAPS { public ushort Usage, UsagePage, InLen, OutLen, FeatLen; [MarshalAs(UnmanagedType.ByValArray, SizeConst = 17)] public ushort[] Res; public ushort a, b, c, d, e, f, g, h, i, j; }
   [DllImport("hid.dll")] static extern int HidP_GetCaps(IntPtr pd, out CAPS caps);
   [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, int data, UIntPtr extra);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  public static volatile bool CloseOn = true;
+  public static int CloseReq = 0;           // process id of the game to close (0 = none)
+  static int downFg = 0; static bool comboUsed = false; static int heldBy = 0;
+  static int FgPid() { uint p; GetWindowThreadProcessId(GetForegroundWindow(), out p); return (int)p; }
+  // Home button pressed: remember which game was in front. Released: go home, unless Options/Start was pressed with it (then close that game)
+  static void HomeEdge(bool down, int src) {
+    lock (mk) {
+      if (down) { if (heldBy == 0) { heldBy = src; downFg = FgPid(); comboUsed = false; } }
+      else if (heldBy == src) { heldBy = 0; if (!comboUsed) Interlocked.Increment(ref Presses); }
+    }
+  }
+  static void OptionsEdge(int src) {
+    lock (mk) { if (heldBy == src && !comboUsed && CloseOn) { comboUsed = true; Interlocked.Exchange(ref CloseReq, downFg); } }
+  }
+  public static int TakeClose() { return Interlocked.Exchange(ref CloseReq, 0); }
   public static volatile bool MouseOn = false;
   public static volatile float Speed = 1.6f;
   static readonly object mk = new object();
@@ -88,7 +106,7 @@ public static class AeroHome {
   static readonly object lk = new object();
   static Dictionary<string, bool> open = new Dictionary<string, bool>();
   static bool xiOk = true;
-  static bool xiPrev = false;
+  static bool xiPrev = false, xiStart = false;
 
   // PS button bit, by controller and connection type (report id = first byte)
   static bool PsDown(ushort pid, byte[] r, int n) {
@@ -104,19 +122,34 @@ public static class AeroHome {
     if (r[0] == 0x31 && n > 11) return (r[11] & 1) != 0;   // DualSense Bluetooth full
     return false;
   }
+  static bool OptDown(ushort pid, byte[] r, int n) {
+    if (IsDs4(pid)) {
+      if (r[0] == 0x01 && n > 6) return (r[6] & 0x20) != 0;
+      if (r[0] == 0x11 && n > 8) return (r[8] & 0x20) != 0;
+      return false;
+    }
+    if (r[0] == 0x01 && n >= 64) return (r[9] & 0x20) != 0;
+    if (r[0] == 0x01 && n > 6) return (r[6] & 0x20) != 0;
+    if (r[0] == 0x31 && n > 10) return (r[10] & 0x20) != 0;
+    return false;
+  }
+  static int srcN = 10;
   static void Reader(string path, ushort pid) {
     try {
       using (SafeFileHandle h = CreateFile(path, 0x80000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero)) {
         if (h.IsInvalid) return;
         if (path.IndexOf("00001124", StringComparison.OrdinalIgnoreCase) >= 0) Extended(path, pid);
         using (FileStream fs = new FileStream(h, FileAccess.Read, 1, false)) {
-          byte[] buf = new byte[1024]; bool prev = false; Touch t = new Touch();
+          byte[] buf = new byte[1024]; bool prev = false, oprev = false; Touch t = new Touch(); int me = Interlocked.Increment(ref srcN);
           while (true) {
             int n = fs.Read(buf, 0, buf.Length);
             if (n <= 0) break;
             bool d = PsDown(pid, buf, n);
-            if (d && !prev) Interlocked.Increment(ref Presses);
+            if (d != prev) HomeEdge(d, me);
             prev = d;
+            bool od = OptDown(pid, buf, n);
+            if (od && !oprev) OptionsEdge(me);
+            oprev = od;
             int cb; int o = TouchAt(pid, buf, n, out cb);
             if (o > 0 && o + 7 < n) {
               bool f0 = TOn(buf, o), f1 = TOn(buf, o + 4);
@@ -124,6 +157,7 @@ public static class AeroHome {
             }
           }
           Pointer(t, false, 0, 0, false, 0, false);
+          if (prev) HomeEdge(false, me);
         }
       }
     } catch { }
@@ -135,11 +169,12 @@ public static class AeroHome {
   }
   public static void PollXInput() {
     if (!xiOk) return;
-    bool down = false;
-    try { for (uint i = 0; i < 4; i++) { ST s; if (GetEx(i, out s) == 0 && (s.g.b & 0x0400) != 0) down = true; } }
+    bool down = false, start = false;
+    try { for (uint i = 0; i < 4; i++) { ST s; if (GetEx(i, out s) == 0 && (s.g.b & 0x0400) != 0) { down = true; if ((s.g.b & 0x0010) != 0) start = true; } } }
     catch { xiOk = false; return; }
-    if (down && !xiPrev) Interlocked.Increment(ref Presses);
-    xiPrev = down;
+    if (down != xiPrev) HomeEdge(down, 1);
+    if (start && !xiStart) OptionsEdge(1);
+    xiPrev = down; xiStart = start;
   }
   public static int Take() { return Interlocked.Exchange(ref Presses, 0); }
 }
@@ -155,12 +190,23 @@ function Find-Pads {
 }
 Find-Pads
 $tick = 0
+# never close these: Windows itself, Aero Launcher, Claude, game stores and controller tools
+$skip = @('explorer','aero launcher','game launcher','electron','claude','steam','steamwebhelper','eadesktop','eabackgroundservice','origin','epicgameslauncher','gamebar','xboxpcapp','ds4windows','dsx','searchhost','shellexperiencehost','startmenuexperiencehost','applicationframehost','lockapp','taskmgr','dwm','csrss','winlogon','idle','system','powershell','pwsh','cmd','windowsterminal','code')
 $flags = $env:AERO_PADFLAGS
-function Read-Flags { if ($flags -and (Test-Path -LiteralPath $flags)) { $t = Get-Content -LiteralPath $flags -Raw; [AeroHome]::MouseOn = ($t -match 'mouse=1'); if ($t -match 'speed=([0-9.]+)') { [AeroHome]::Speed = [float]$Matches[1] } } else { [AeroHome]::MouseOn = $false } }
+function Read-Flags { if ($flags -and (Test-Path -LiteralPath $flags)) { $t = Get-Content -LiteralPath $flags -Raw; [AeroHome]::MouseOn = ($t -match 'mouse=1'); [AeroHome]::CloseOn = ($t -match 'close=1'); if ($t -match 'speed=([0-9.]+)') { [AeroHome]::Speed = [float]$Matches[1] } } else { [AeroHome]::MouseOn = $false } }
 Read-Flags
 while ($true) {
   [AeroHome]::PollXInput()
   if ([AeroHome]::Take() -gt 0) { [Console]::Out.WriteLine('HOME'); [Console]::Out.Flush() }
+  $cp = [AeroHome]::TakeClose()
+  if ($cp -gt 0) {
+    $pr = Get-Process -Id $cp -ErrorAction SilentlyContinue
+    if ($pr -and $skip -notcontains $pr.ProcessName.ToLower()) {
+      $nm = if ($pr.MainWindowTitle) { $pr.MainWindowTitle } else { $pr.ProcessName }
+      try { $pr.Kill() } catch { Start-Process -FilePath taskkill.exe -ArgumentList '/F','/T','/PID',$cp -WindowStyle Hidden }
+      [Console]::Out.WriteLine('CLOSED|' + ($nm -replace '[\\r\\n|]', ' ')); [Console]::Out.Flush()
+    } else { [Console]::Out.WriteLine('HOME'); [Console]::Out.Flush() }
+  }
   $tick++
   if ($tick % 10 -eq 0) { Read-Flags }
   if ($tick -ge 200) { $tick = 0; Find-Pads }
@@ -168,11 +214,13 @@ while ($true) {
 }
 `;
 
+let onClosed = null;
+function onClose(cb) { onClosed = cb; }
 let proc = null, onHome = null, wanted = false, restarts = 0, flagsFile = null, lastFlags = '';
 // what the helper should do right now (touchpad mouse on or off, and its speed); it rereads this twice a second
 function setFlags(file, f) {
   flagsFile = file;
-  const t = 'mouse=' + (f.mouse ? 1 : 0) + '\nspeed=' + (Number(f.speed) || 1.6) + '\n';
+  const t = 'mouse=' + (f.mouse ? 1 : 0) + '\nspeed=' + (Number(f.speed) || 1.6) + '\nclose=' + (f.close ? 1 : 0) + '\n';
   if (t === lastFlags) return; lastFlags = t;
   try { require('fs').writeFileSync(file, t); } catch {}
 }
@@ -185,7 +233,7 @@ function start(cb) {
     let buf = '';
     proc.stdout.on('data', (d) => {
       buf += d; let i;
-      while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line === 'HOME' && onHome) onHome(); }
+      while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line === 'HOME' && onHome) onHome(); else if (line.startsWith('CLOSED|') && onClosed) onClosed(line.slice(7)); }
     });
     proc.on('exit', () => {
       proc = null;
@@ -197,4 +245,4 @@ function start(cb) {
 function stop() { wanted = false; if (proc) { try { proc.kill(); } catch {} proc = null; } }
 const running = () => !!proc;
 
-module.exports = { start, stop, running, setFlags, SCRIPT };
+module.exports = { start, stop, running, setFlags, onClose, SCRIPT };

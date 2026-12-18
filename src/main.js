@@ -563,19 +563,23 @@ function closeRunningEmulators() {
 function execFileQuiet(exe, args) { try { require('child_process').execFile(exe, args, { windowsHide: true, timeout: 8000 }, () => {}); } catch {} }
 // PS / Xbox / Home button: bring Aero Launcher to the front on its home screen (the game keeps running)
 let homeT = 0;
-function homePressed() {
-  if (cfg.homeButton === false || !win || win.isDestroyed()) return;
+function homePressed(force) {
+  if ((cfg.homeButton === false && !force) || !win || win.isDestroyed()) return;
   const now = Date.now(); if (now - homeT < 800) return; homeT = now;
   bringBackLauncher();
   win.webContents.send('go-home');
 }
 // touchpad mouse: on while no game is running (games get the touchpad to themselves)
 function padFlags() {
-  homebtn.setFlags(path.join(app.getPath('userData'), 'padflags.txt'), { mouse: cfg.padMouse !== false && !playtime.active().length, speed: Number(cfg.padMouseSpeed) || 1.6 });
+  homebtn.setFlags(path.join(app.getPath('userData'), 'padflags.txt'), { mouse: cfg.padMouse !== false && !playtime.active().length, speed: Number(cfg.padMouseSpeed) || 1.6, close: cfg.padCloseAny !== false });
 }
+homebtn.onClose((name) => {
+  homeT = 0; homePressed(true);
+  try { if (win && !win.isDestroyed()) win.webContents.send('game-closed-pad', name); } catch {}
+});
 function syncHomeBtn() {
   padFlags();
-  if ((cfg.homeButton !== false || cfg.padMouse !== false) && !process.env.LAUNCHER_MOCK) homebtn.start(homePressed); else homebtn.stop();
+  if ((cfg.homeButton !== false || cfg.padMouse !== false || cfg.padCloseAny !== false) && !process.env.LAUNCHER_MOCK) homebtn.start(homePressed); else homebtn.stop();
 }
 function bringBackLauncher() {
   if (!win || win.isDestroyed()) return;
@@ -917,7 +921,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('get-state', async () => { await scanP; return { ...stateForRenderer(), mock: !!process.env.LAUNCHER_MOCK }; });
   ipcMain.handle('rescan', async () => { covers.clearMisses(); emuCache = null; await scanAll(); lastScan = Date.now(); setupWatchers(); return stateForRenderer(); });
   ipcMain.handle('check-new', async () => { if (Date.now() - lastScan > 60e3) rescanAndNotify('focus'); return true; });
-  ipcMain.handle('save-config', async (_, patch) => { Object.assign(cfg, patch); saveCfg(); if ('launcherLowGpu' in patch) setLauncherGpu(); if ('homeButton' in patch || 'padMouse' in patch || 'padMouseSpeed' in patch) syncHomeBtn(); if ('virusOn' in patch || 'virusDownloads' in patch) { try { dlWatch && dlWatch.close(); } catch {} dlWatch = null; watchDownloads(); } if ('musicMatchLocal' in patch || 'musicSteamOst' in patch || 'musicDirs' in patch) autoMusic().catch(() => {}); return true; });
+  ipcMain.handle('save-config', async (_, patch) => { Object.assign(cfg, patch); saveCfg(); if ('launcherLowGpu' in patch) setLauncherGpu(); if ('homeButton' in patch || 'padCloseAny' in patch || 'padMouse' in patch || 'padMouseSpeed' in patch) syncHomeBtn(); if ('virusOn' in patch || 'virusDownloads' in patch) { try { dlWatch && dlWatch.close(); } catch {} dlWatch = null; watchDownloads(); } if ('musicMatchLocal' in patch || 'musicSteamOst' in patch || 'musicDirs' in patch) autoMusic().catch(() => {}); return true; });
   ipcMain.handle('set-game', async (_, id, patch) => {
     const st = (cfg.games[id] = Object.assign(cfg.games[id] || {}, patch));
     for (const k of Object.keys(st)) if (st[k] == null || st[k] === false) delete st[k];

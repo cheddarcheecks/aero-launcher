@@ -1867,7 +1867,8 @@ function drawTab() {
       <div class="toggle"><span id="verNow" class="muted" style="flex:1">Version…</span><button class="btn small" id="updNow">Check for updates</button></div>
       <div class="section-h">Profiles</div>
       <div class="toggle">Separate playtime, favourites and home screen for each person <button class="btn small" id="profBtn">Profiles</button></div>
-      <label class="toggle"><input type="checkbox" data-k="homeButton" ${draft.homeButton !== false ? 'checked' : ''}> Press the <b>PS / Xbox / Home button</b> to jump back to the Aero home screen, even in the middle of a game</label>
+      <label class="toggle"><input type="checkbox" data-k="homeButton" ${draft.homeButton !== false ? 'checked' : ''}> Press the <b>PS / Xbox / Home button</b> to jump back to the Aero home screen, even in the middle of a game (it works when you let go)</label>
+      <label class="toggle"><input type="checkbox" data-k="padCloseAny" ${draft.padCloseAny !== false ? 'checked' : ''}> Hold <b>PS + press Options</b> (Xbox + Menu) to close whatever game you're playing straight away</label>
       <div class="toggle"><label style="display:flex;align-items:center;gap:10px;flex:1"><input type="checkbox" data-k="padMouse" ${draft.padMouse !== false ? 'checked' : ''}> Use the <b>PlayStation touchpad</b> as a mouse (press it to click, two fingers to right-click or scroll). Pauses while a game is running</label><select data-k="padMouseSpeed">${[['1', 'Slow'], ['1.6', 'Normal'], ['2.4', 'Fast']].map(([v, t]) => `<option value="${v}" ${String(draft.padMouseSpeed || '1.6') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <label class="toggle"><input type="checkbox" data-k="padCloseCombo" ${draft.padCloseCombo !== false ? 'checked' : ''}> Hold <b>Select + Start</b> on the controller to close an emulated game and come back</label>
       <label class="toggle"><input type="checkbox" data-k="startFullscreen" ${draft.startFullscreen ? 'checked' : ''}> Start in fullscreen</label>
@@ -1907,7 +1908,7 @@ function drawTab() {
   b.querySelectorAll('[data-pcrm]').forEach((x) => (x.onclick = () => { draft.pcFolders = pcf().filter((_, i) => i !== +x.dataset.pcrm); drawTab(); }));
   if (tab === 'home') wireHome(b);
   // Mac and Linux: hide options that only work on Windows
-  if (S.platform && S.platform !== 'win32') b.querySelectorAll('[data-k="gamePassAll"], [data-k="xboxGames"], [data-k="padProfiles"], [data-k="launcherLowGpu"], [data-k="gameFreeUp"], [data-k="gameBoost"], [data-k="browserShrink"], [data-k="padCloseCombo"], [data-k="padMouse"], [data-k="wakeToLauncher"], #wakeBox, #ds4Box').forEach((e) => { const r = e.closest('.toggle, .row, .freeup') || e; r.style.display = 'none'; });
+  if (S.platform && S.platform !== 'win32') b.querySelectorAll('[data-k="gamePassAll"], [data-k="xboxGames"], [data-k="padProfiles"], [data-k="launcherLowGpu"], [data-k="gameFreeUp"], [data-k="gameBoost"], [data-k="browserShrink"], [data-k="padCloseCombo"], [data-k="padCloseAny"], [data-k="padMouse"], [data-k="wakeToLauncher"], #wakeBox, #ds4Box').forEach((e) => { const r = e.closest('.toggle, .row, .freeup') || e; r.style.display = 'none'; });
   b.querySelectorAll('[data-guide]').forEach((x) => (x.onclick = () => openEmuGuide(x.dataset.guide)));
   { const pb = $('#profBtn'); if (pb) pb.onclick = openProfiles; }
   { const vn = $('#verNow'); if (vn) window.api.feat('version').then((v) => { vn.textContent = 'You have version ' + v; }); const un = $('#updNow'); if (un) un.onclick = async () => { toast('Checking for updates…'); const r = await window.api.feat('upd-check'); if (!r || !r.ok) toast('Couldn’t check for updates right now'); else if (r.newer) openUpdate(r); else toast('✓ You have the newest version (' + r.current + ')'); }; }
@@ -1977,7 +1978,7 @@ function setDraft(k, v) {
   if (k === 'musicVolume' && !audio.paused) audio.volume = v;
 }
 // settings added later; saved like the rest
-const EXTRA_KEYS = ['launcherLowGpu', 'backToLauncher', 'padCloseCombo', 'homeButton', 'padMouse', 'padMouseSpeed', 'storeOn', 'randomOn', 'randomBtn', 'randomFrom', 'backlogOn', 'hltbOn', 'priceOn', 'newsOn', 'trailersOn', 'trailerSound', 'trailerDelay', 'sessionMins', 'virusOn', 'virusDownloads', 'virusQuickHours', 'virusFullDays', 'musicMatchLocal', 'musicSteamOst', 'spotifyOst', 'musicGenerated', 'ytOst', 'aiOn', 'achPopups', 'captureOn', 'autoUpdate', 'launchDelay', 'perfMode'];
+const EXTRA_KEYS = ['launcherLowGpu', 'backToLauncher', 'padCloseCombo', 'homeButton', 'padCloseAny', 'padMouse', 'padMouseSpeed', 'storeOn', 'randomOn', 'randomBtn', 'randomFrom', 'backlogOn', 'hltbOn', 'priceOn', 'newsOn', 'trailersOn', 'trailerSound', 'trailerDelay', 'sessionMins', 'virusOn', 'virusDownloads', 'virusQuickHours', 'virusFullDays', 'musicMatchLocal', 'musicSteamOst', 'spotifyOst', 'musicGenerated', 'ytOst', 'aiOn', 'achPopups', 'captureOn', 'autoUpdate', 'launchDelay', 'perfMode'];
 async function saveSettings() {
   draft.franchises = draft.franchises.filter((f) => f.name && f.name.trim());
   draft.customGames = draft.customGames.filter((g) => g.name && g.target);
@@ -2254,6 +2255,7 @@ fit();
   window.api.onVisible((v) => { document.body.classList.toggle('paused', !v); document.querySelectorAll('.bglayer video, #layBg video, #lay video').forEach((x) => (v ? x.play().catch(() => {}) : x.pause())); });
   window.api.onRemote((k) => { lastInput = 'pad'; padPress(k); });
   window.api.onGoHome && window.api.onGoHome(() => goHomeScreen());
+  window.api.onPadClosed && window.api.onPadClosed((n) => toast('Closed ' + (n || 'the game')));
   window.api.onPlayed((d) => {
     const g = S.library.find((x) => x.id === d.id); if (g) { g.playtime = d.playtime; if (d.resume) g.resume = d.resume; }
     S.config.playLog = d.playLog;
