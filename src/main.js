@@ -850,7 +850,7 @@ function createWindow() {
   win.on('resize', layoutYt);
   win.on('enter-full-screen', () => setTimeout(layoutYt, 50)); win.on('leave-full-screen', () => setTimeout(layoutYt, 50));
   // back from a game: put the normal power mode back
-  win.on('focus', () => { stopBrowserShrink(); ds4Restore(); tools.resetScreenMode().catch(() => {}); tools.boostOff().catch(() => {}); tools.restorePriority().catch(() => {}); });
+  win.on('focus', () => { if (Date.now() - (cfg.updCheckedT || 0) > 30 * 60e3) updCheck().catch(() => {}); stopBrowserShrink(); ds4Restore(); tools.resetScreenMode().catch(() => {}); tools.boostOff().catch(() => {}); tools.restorePriority().catch(() => {}); });
   // pause the launcher's own animations and video while it's in the background
   win.on('blur', () => win.webContents.send('app-visible', false)); win.on('focus', () => win.webContents.send('app-visible', true));
   if (process.env.LAUNCHER_SHOT) {
