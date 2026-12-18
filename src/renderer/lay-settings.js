@@ -61,6 +61,12 @@ function homeTabHTML() {
   if (base === 'wii') h += `<div class="toggle">Channel order <select data-lo="order">${[['recent', 'Recently played first'], ['name', 'A to Z (favourites first)'], ['console', 'By console (favourites first)']].map(([v, t]) => `<option value="${v}" ${(o.order || 'recent') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
   if (base === 'x360' || base === 'ps5' || base === 'ps4') h += `<p class="muted">Pin games to the front of your home screen: press ${padStyle === 'ps' ? '□' : 'X'} on a game and choose <b>Pin to Home</b>.</p>`;
   if (base !== 'aero') h += `<div class="toggle">Background <button class="btn small" id="loWp">${o.wallpaper ? 'Change photo or video' : 'Choose a photo or video'}</button>${o.wallpaper ? '<button class="btn small grey" id="loWpClear">Use the style’s own</button>' : ''}</div>`;
+  // saved backgrounds: keep several and swap between them with one press
+  if (base !== 'aero') {
+    const wl = (o.wallpapers || []).filter((w) => w && w.url);
+    if (o.wallpaper && !wl.some((w) => w.url === o.wallpaper)) wl.unshift({ url: o.wallpaper, video: !!o.wallpaperVideo });
+    h += `<div class="toggle wpl"><span>Your backgrounds</span><div class="wpl-list">${wl.map((w, i) => `<button class="wpl-it ${w.url === o.wallpaper ? 'on' : ''}" data-wp="${i}" title="Use this background">${w.video ? `<video src="${esc(w.url)}" muted></video><i>▶</i>` : `<span style="background-image:url('${esc(w.url)}')"></span>`}</button><button class="wpl-x" data-wpx="${i}" title="Remove from the list">✕</button>`).join('')}<button class="btn small" id="loWpAdd">＋ Add another</button></div></div>`;
+  }
   h += `<div class="toggle">Start-up screen <select data-lo="startup"><option value="launch" ${o.startup !== 'off' ? 'selected' : ''}>Show when Aero Launcher opens</option><option value="off" ${o.startup === 'off' ? 'selected' : ''}>Off</option></select><button class="btn small grey" id="loBoot">Watch it now</button></div>`;
   // ----- advanced -----
   h += `<div class="toggle"><button class="btn small grey" id="loAdv">${homeAdv ? 'Hide advanced options' : 'Show advanced options'}</button><button class="btn small grey" id="loSaveAs">Save as my own layout</button><button class="btn small grey" id="loExport">Share this layout</button><button class="btn small grey" id="loImport">Import a layout</button>${id.startsWith('my-') ? '<button class="btn small red" id="loDelMine">Delete this layout</button>' : ''}<button class="btn small grey" id="loReset">Reset this style</button></div>`;
@@ -94,7 +100,11 @@ function wireHome(b) {
   b.querySelectorAll('[data-lo]').forEach((x) => x.addEventListener(x.type === 'color' ? 'input' : 'change', async () => { const v = x.type === 'checkbox' ? x.checked : x.value; await setLayOpt(x.dataset.lo, v); if (x.type !== 'color') redraw(); }));
   b.querySelectorAll('[data-sw]').forEach((x) => (x.onclick = async () => { await setLayOpt(x.dataset.sw, x.dataset.v); sndPlay('move'); redraw(); }));
   const on = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
-  on('loWp', async () => { const f = await pickFile('media', 'Choose a photo or video for the background'); if (!f) return; await setLayOpt('wallpaperVideo', /\.(mp4|webm|mov|m4v|mkv|ogv)$/i.test(f.path)); await setLayOpt('wallpaper', f.url); redraw(); });
+  const wpList = () => { const o2 = layOpts(); const wl = (o2.wallpapers || []).filter((w) => w && w.url); if (o2.wallpaper && !wl.some((w) => w.url === o2.wallpaper)) wl.unshift({ url: o2.wallpaper, video: !!o2.wallpaperVideo }); return wl; };
+  const addWp = async () => { const f = await pickFile('media', 'Choose a photo or video for the background'); if (!f) return; const video = /\.(mp4|webm|mov|m4v|mkv|ogv)$/i.test(f.path); const wl = wpList(); if (!wl.some((w) => w.url === f.url)) wl.push({ url: f.url, video }); await setLayOpt('wallpapers', wl); await setLayOpt('wallpaperVideo', video); await setLayOpt('wallpaper', f.url); redraw(); };
+  on('loWp', addWp); on('loWpAdd', addWp);
+  b.querySelectorAll('[data-wp]').forEach((x) => (x.onclick = async () => { const w = wpList()[+x.dataset.wp]; if (!w) return; await setLayOpt('wallpapers', wpList()); await setLayOpt('wallpaperVideo', !!w.video); await setLayOpt('wallpaper', w.url); sndPlay('tab'); redraw(); }));
+  b.querySelectorAll('[data-wpx]').forEach((x) => (x.onclick = async () => { const wl = wpList(); const gone = wl.splice(+x.dataset.wpx, 1)[0]; await setLayOpt('wallpapers', wl); if (gone && gone.url === layOpts().wallpaper) { const nx = wl[0]; await setLayOpt('wallpaperVideo', !!(nx && nx.video)); await setLayOpt('wallpaper', nx ? nx.url : ''); } redraw(); }));
   on('loWpClear', async () => { await setLayOpt('wallpaper', ''); redraw(); });
   on('loBoot', () => { closeModal(); setTimeout(() => layStartup(true), 200); });
   on('loAdv', () => { homeAdv = !homeAdv; redraw(); });
