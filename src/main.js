@@ -569,7 +569,14 @@ function homePressed() {
   bringBackLauncher();
   win.webContents.send('go-home');
 }
-function syncHomeBtn() { if (cfg.homeButton !== false && !process.env.LAUNCHER_MOCK) homebtn.start(homePressed); else homebtn.stop(); }
+// touchpad mouse: on while no game is running (games get the touchpad to themselves)
+function padFlags() {
+  homebtn.setFlags(path.join(app.getPath('userData'), 'padflags.txt'), { mouse: cfg.padMouse !== false && !playtime.active().length, speed: Number(cfg.padMouseSpeed) || 1.6 });
+}
+function syncHomeBtn() {
+  padFlags();
+  if ((cfg.homeButton !== false || cfg.padMouse !== false) && !process.env.LAUNCHER_MOCK) homebtn.start(homePressed); else homebtn.stop();
+}
 function bringBackLauncher() {
   if (!win || win.isDestroyed()) return;
   try { if (win.isMinimized()) win.restore(); win.show(); win.setAlwaysOnTop(true); win.focus(); win.moveTop(); setTimeout(() => { try { win.setAlwaysOnTop(false); } catch {} }, 600); } catch {}
@@ -910,7 +917,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('get-state', async () => { await scanP; return { ...stateForRenderer(), mock: !!process.env.LAUNCHER_MOCK }; });
   ipcMain.handle('rescan', async () => { covers.clearMisses(); emuCache = null; await scanAll(); lastScan = Date.now(); setupWatchers(); return stateForRenderer(); });
   ipcMain.handle('check-new', async () => { if (Date.now() - lastScan > 60e3) rescanAndNotify('focus'); return true; });
-  ipcMain.handle('save-config', async (_, patch) => { Object.assign(cfg, patch); saveCfg(); if ('launcherLowGpu' in patch) setLauncherGpu(); if ('homeButton' in patch) syncHomeBtn(); if ('virusOn' in patch || 'virusDownloads' in patch) { try { dlWatch && dlWatch.close(); } catch {} dlWatch = null; watchDownloads(); } if ('musicMatchLocal' in patch || 'musicSteamOst' in patch || 'musicDirs' in patch) autoMusic().catch(() => {}); return true; });
+  ipcMain.handle('save-config', async (_, patch) => { Object.assign(cfg, patch); saveCfg(); if ('launcherLowGpu' in patch) setLauncherGpu(); if ('homeButton' in patch || 'padMouse' in patch || 'padMouseSpeed' in patch) syncHomeBtn(); if ('virusOn' in patch || 'virusDownloads' in patch) { try { dlWatch && dlWatch.close(); } catch {} dlWatch = null; watchDownloads(); } if ('musicMatchLocal' in patch || 'musicSteamOst' in patch || 'musicDirs' in patch) autoMusic().catch(() => {}); return true; });
   ipcMain.handle('set-game', async (_, id, patch) => {
     const st = (cfg.games[id] = Object.assign(cfg.games[id] || {}, patch));
     for (const k of Object.keys(st)) if (st[k] == null || st[k] === false) delete st[k];
@@ -1213,6 +1220,7 @@ app.whenReady().then(async () => {
   makeDesktopShortcut(false);
   createWindow();
   syncHomeBtn();
+  setInterval(padFlags, 1000);
   scanP.then(() => { lastScan = Date.now(); setupWatchers(); refreshXbox(); });
   setInterval(() => refreshXbox(), 30 * 60e3);
   // backups: shortly after start, then every 6 hours (only when saves changed)
