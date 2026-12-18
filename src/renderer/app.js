@@ -1767,6 +1767,7 @@ function drawTab() {
         <div class="fulists"><div><div class="ful">Using the most CPU</div><div id="fuCpu" class="plist" style="margin:0"><p class="muted">Checking…</p></div></div><div><div class="ful">Using the most GPU</div><div id="fuGpu" class="plist" style="margin:0"><p class="muted">Checking…</p></div></div></div>
         <p class="muted" style="margin:6px 0 0">Windows reuses spare memory on its own, so the biggest gains come from closing apps you don't need. Steam, Discord and Windows itself are never touched.</p>
       </div>
+      <label class="toggle"><input type="checkbox" data-k="launcherLowGpu" ${draft.launcherLowGpu !== false ? 'checked' : ''}> Run Aero Launcher on the power-saving graphics, so your graphics card is completely free for games (laptops with two graphics chips; from the next time it opens)</label>
       <label class="toggle"><input type="checkbox" data-k="gameFreeUp" ${draft.gameFreeUp ? 'checked' : ''}> Free up RAM, CPU &amp; GPU automatically when a game starts (priorities go back to normal when you return)</label>
       <div class="section-h">Controller profiles</div>
       <label class="toggle"><input type="checkbox" data-k="padProfiles" ${draft.padProfiles !== false ? 'checked' : ''}> Switch DS4Windows controller profile per game (choose one in each game's ⋯ → Game settings)</label>
@@ -1904,7 +1905,7 @@ function drawTab() {
   b.querySelectorAll('[data-pcrm]').forEach((x) => (x.onclick = () => { draft.pcFolders = pcf().filter((_, i) => i !== +x.dataset.pcrm); drawTab(); }));
   if (tab === 'home') wireHome(b);
   // Mac and Linux: hide options that only work on Windows
-  if (S.platform && S.platform !== 'win32') b.querySelectorAll('[data-k="gamePassAll"], [data-k="xboxGames"], [data-k="padProfiles"], [data-k="gameFreeUp"], [data-k="gameBoost"], [data-k="browserShrink"], [data-k="padCloseCombo"], [data-k="wakeToLauncher"], #wakeBox, #ds4Box').forEach((e) => { const r = e.closest('.toggle, .row, .freeup') || e; r.style.display = 'none'; });
+  if (S.platform && S.platform !== 'win32') b.querySelectorAll('[data-k="gamePassAll"], [data-k="xboxGames"], [data-k="padProfiles"], [data-k="launcherLowGpu"], [data-k="gameFreeUp"], [data-k="gameBoost"], [data-k="browserShrink"], [data-k="padCloseCombo"], [data-k="wakeToLauncher"], #wakeBox, #ds4Box').forEach((e) => { const r = e.closest('.toggle, .row, .freeup') || e; r.style.display = 'none'; });
   b.querySelectorAll('[data-guide]').forEach((x) => (x.onclick = () => openEmuGuide(x.dataset.guide)));
   { const pb = $('#profBtn'); if (pb) pb.onclick = openProfiles; }
   { const vn = $('#verNow'); if (vn) window.api.feat('version').then((v) => { vn.textContent = 'You have version ' + v; }); const un = $('#updNow'); if (un) un.onclick = async () => { toast('Checking for updates…'); const r = await window.api.feat('upd-check'); if (!r || !r.ok) toast('Couldn’t check for updates right now'); else if (r.newer) openUpdate(r); else toast('✓ You have the newest version (' + r.current + ')'); }; }
@@ -1974,7 +1975,7 @@ function setDraft(k, v) {
   if (k === 'musicVolume' && !audio.paused) audio.volume = v;
 }
 // settings added later; saved like the rest
-const EXTRA_KEYS = ['backToLauncher', 'padCloseCombo', 'storeOn', 'randomOn', 'randomBtn', 'randomFrom', 'backlogOn', 'hltbOn', 'priceOn', 'newsOn', 'trailersOn', 'trailerSound', 'trailerDelay', 'sessionMins', 'virusOn', 'virusDownloads', 'virusQuickHours', 'virusFullDays', 'musicMatchLocal', 'musicSteamOst', 'spotifyOst', 'musicGenerated', 'ytOst', 'aiOn', 'achPopups', 'captureOn', 'autoUpdate', 'launchDelay', 'perfMode'];
+const EXTRA_KEYS = ['launcherLowGpu', 'backToLauncher', 'padCloseCombo', 'storeOn', 'randomOn', 'randomBtn', 'randomFrom', 'backlogOn', 'hltbOn', 'priceOn', 'newsOn', 'trailersOn', 'trailerSound', 'trailerDelay', 'sessionMins', 'virusOn', 'virusDownloads', 'virusQuickHours', 'virusFullDays', 'musicMatchLocal', 'musicSteamOst', 'spotifyOst', 'musicGenerated', 'ytOst', 'aiOn', 'achPopups', 'captureOn', 'autoUpdate', 'launchDelay', 'perfMode'];
 async function saveSettings() {
   draft.franchises = draft.franchises.filter((f) => f.name && f.name.trim());
   draft.customGames = draft.customGames.filter((g) => g.name && g.target);

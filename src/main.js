@@ -442,6 +442,13 @@ async function autoMusic() {
 
 /* ---------- YouTube soundtracks: the official upload, played by YouTube's own player in a hidden window ---------- */
 let ytm = null, ytmFor = null; const ytmCache = {};
+// Adverts: blocked at the source for Aero Launcher's YouTube (soundtracks and the YouTube screen)
+const ytAdSessions = new WeakSet();
+function ytBlockAds(ses) {
+  if (!ses || ytAdSessions.has(ses)) return; ytAdSessions.add(ses);
+  const urls = ['*://*.doubleclick.net/*', '*://*.googlesyndication.com/*', '*://*.googleadservices.com/*', '*://*.youtube.com/pagead/*', '*://*.youtube.com/api/stats/ads*', '*://*.youtube.com/get_midroll_*', '*://*.youtube.com/ptracking*', '*://*.google.com/pagead/*', '*://imasdk.googleapis.com/*'];
+  try { ses.webRequest.onBeforeRequest({ urls }, (_d, cb) => cb({ cancel: true })); } catch {}
+}
 async function ytFindSoundtrack(name) {
   if (ytmCache[name] !== undefined) return ytmCache[name];
   let id = null;
@@ -449,7 +456,16 @@ async function ytFindSoundtrack(name) {
     const r = await require('electron').net.fetch('https://www.youtube.com/results?search_query=' + encodeURIComponent(name + ' soundtrack main theme') + '&sp=EgIQAQ%253D%253D', { headers: { 'Accept-Language': 'en-GB', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36' } });
     const html = await r.text();
     const re = /"videoRenderer":\{"videoId":"([\w-]{11})".{0,1500}?"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/g; let m; const words = name.toLowerCase().split(/\W+/).filter((w) => w.length > 2);
-    while ((m = re.exec(html))) { const t = m[2].toLowerCase(); if (/soundtrack|ost|theme|menu|music|score/.test(t) && words.filter((w) => t.includes(w)).length >= Math.min(2, words.length)) { id = m[1]; break; } }
+    // only a real soundtrack of THIS game: every main word of its name, a soundtrack word as a whole word, and no
+    // covers, remixes, reactions, trailers or gameplay videos
+    const need = words.filter((w) => !/^(the|and|for|edition|remastered|definitive|deluxe|ultimate|goty|demo)$/.test(w)).slice(0, 4);
+    while ((m = re.exec(html))) {
+      const t = m[2].toLowerCase().replace(/\\u0026/g, '&');
+      if (!/\b(soundtrack|ost|main theme|theme song|title theme|menu (music|theme)|title screen)\b/.test(t)) continue;
+      if (/\b(cover|remix|piano|guitar|reaction|meme|trailer|gameplay|walkthrough|review|tiktok|shorts|8.?bit|lofi|nightcore|slowed|reverb|1 hour|10 hours)\b/.test(t)) continue;
+      if (need.length && !need.every((w) => t.includes(w))) continue;
+      id = m[1]; break;
+    }
   } catch {}
   ytmCache[name] = id; return id;
 }
@@ -459,10 +475,24 @@ async function ytMusicPlay(g, vol) {
   const id = await ytFindSoundtrack(g.name); if (!id) { ytMusicStop(); return { ok: false, reason: 'none' }; }
   ytmFor = g.id;
   if (!ytm || ytm.isDestroyed()) ytm = new BrowserWindow({ show: false, width: 640, height: 360, webPreferences: { partition: 'persist:youtube', backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' } });
-  ytm.webContents.setAudioMuted(false);
+  ytBlockAds(ytm.webContents.session);
+  // silent until the real song is playing, so an advert is never heard
+  ytm.webContents.setAudioMuted(true);
   await ytm.loadURL(`https://www.youtube.com/watch?v=${id}`).catch(() => {});
   const v = Math.max(0, Math.min(1, +vol || 0.5));
-  ytm.webContents.executeJavaScript(`(function f(n){const v=document.querySelector('video');if(!v){if(n<40)setTimeout(()=>f(n+1),250);return;}v.loop=true;v.volume=${v};v.play().catch(()=>{});})(0)`).catch(() => {});
+  ytm.webContents.executeJavaScript(`(function f(n){const v=document.querySelector('video');if(!v){if(n<40)setTimeout(()=>f(n+1),250);return;}v.loop=true;v.volume=${v};v.play().catch(()=>{});
+    clearInterval(window.__aeroAd); window.__aeroAd=setInterval(()=>{const p=document.querySelector('#movie_player');const ad=!!(p&&(p.classList.contains('ad-showing')||p.classList.contains('ad-interrupting')));const vv=document.querySelector('video');
+      if(ad){ if(vv){vv.muted=true; if(isFinite(vv.duration)&&vv.duration>0) vv.currentTime=vv.duration;} document.querySelectorAll('.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-ad-overlay-close-button').forEach(b=>b.click()); }
+      else if(vv&&vv.muted){vv.muted=false;} window.__aeroAdNow=ad;},250);})(0)`).catch(() => {});
+  // let the sound through once the soundtrack itself (not an advert) is playing
+  const forId = g.id; let tries = 0;
+  const unmute = async () => {
+    if (ytmFor !== forId || !ytm || ytm.isDestroyed()) return;
+    const st = await ytm.webContents.executeJavaScript(`(()=>{const v=document.querySelector('video');return {ad:!!window.__aeroAdNow, playing: !!(v&&!v.paused&&v.currentTime>0.3)}})()`).catch(() => null);
+    if (st && st.playing && !st.ad) { ytm.webContents.setAudioMuted(false); return; }
+    if (++tries < 60) setTimeout(unmute, 500);
+  };
+  setTimeout(unmute, 600);
   return { ok: true, id };
 }
 function ytMusicStop() { ytmFor = null; if (ytm && !ytm.isDestroyed()) { try { ytm.webContents.executeJavaScript("document.querySelectorAll('video').forEach(v=>v.pause())").catch(() => {}); ytm.loadURL('about:blank').catch(() => {}); } catch {} } }
@@ -736,6 +766,15 @@ function makeDesktopShortcut(force) {
 }
 // Start menu shortcut, so Aero Launcher shows up when you type its name in the Windows search bar.
 // Checked every time it opens: it's put back if it's missing or still points at an old copy of the launcher.
+/* On laptops with two graphics chips, run the launcher on the power-saving one (Windows' own per-app graphics
+   setting), so the main graphics card is completely free for games and the battery lasts longer. A menu barely needs
+   any power. Takes effect from the next time Aero Launcher opens. Turn off in Settings → Tools. */
+function setLauncherGpu() {
+  if (process.platform !== 'win32' || process.env.LAUNCHER_MOCK) return;
+  const key = 'HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences', exe = process.execPath;
+  if (cfg.launcherLowGpu === false) execFileQuiet('reg.exe', ['delete', key, '/v', exe, '/f']);
+  else execFileQuiet('reg.exe', ['add', key, '/v', exe, '/t', 'REG_SZ', '/d', 'GpuPreference=1;', '/f']);
+}
 function makeStartMenuShortcut() {
   if (process.platform !== 'win32' || !app.isPackaged || cfg.startMenuShortcut === false) return false;
   try {
@@ -763,6 +802,7 @@ function openYouTube() {
   if (yt) { yt.webContents.focus(); return true; }
   const tv = cfg.ytMode !== 'web';
   yt = new WebContentsView({ webPreferences: { partition: 'persist:youtube', preload: path.join(__dirname, 'yt-preload.js'), contextIsolation: true, sandbox: false } });
+  ytBlockAds(yt.webContents.session);
   if (tv) yt.webContents.setUserAgent(YT_TV_UA);
   yt.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\/(accounts\.google|www\.youtube|youtube|m\.youtube)\./.test(url)) yt.webContents.loadURL(url); return { action: 'deny' }; });
   yt.webContents.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && (i.key === 'F10' || (i.control && i.key.toLowerCase() === 'w'))) { e.preventDefault(); closeYouTube(); } });
@@ -836,6 +876,7 @@ function createWindow() {
 
 app.whenReady().then(async () => {
   setTimeout(makeStartMenuShortcut, 4000);
+  setTimeout(setLauncherGpu, 5000);
   // update check doesn't wait for the game scan, so a slow scan can't hold it up
   setTimeout(() => updCheck().catch(() => {}), 20000); setInterval(() => updCheck().catch(() => {}), 3 * 3600e3);
   cfgFile = path.join(app.getPath('userData'), 'config.json');
@@ -848,7 +889,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('get-state', async () => { await scanP; return { ...stateForRenderer(), mock: !!process.env.LAUNCHER_MOCK }; });
   ipcMain.handle('rescan', async () => { covers.clearMisses(); emuCache = null; await scanAll(); lastScan = Date.now(); setupWatchers(); return stateForRenderer(); });
   ipcMain.handle('check-new', async () => { if (Date.now() - lastScan > 60e3) rescanAndNotify('focus'); return true; });
-  ipcMain.handle('save-config', async (_, patch) => { Object.assign(cfg, patch); saveCfg(); if ('virusOn' in patch || 'virusDownloads' in patch) { try { dlWatch && dlWatch.close(); } catch {} dlWatch = null; watchDownloads(); } if ('musicMatchLocal' in patch || 'musicSteamOst' in patch || 'musicDirs' in patch) autoMusic().catch(() => {}); return true; });
+  ipcMain.handle('save-config', async (_, patch) => { Object.assign(cfg, patch); saveCfg(); if ('launcherLowGpu' in patch) setLauncherGpu(); if ('virusOn' in patch || 'virusDownloads' in patch) { try { dlWatch && dlWatch.close(); } catch {} dlWatch = null; watchDownloads(); } if ('musicMatchLocal' in patch || 'musicSteamOst' in patch || 'musicDirs' in patch) autoMusic().catch(() => {}); return true; });
   ipcMain.handle('set-game', async (_, id, patch) => {
     const st = (cfg.games[id] = Object.assign(cfg.games[id] || {}, patch));
     for (const k of Object.keys(st)) if (st[k] == null || st[k] === false) delete st[k];
