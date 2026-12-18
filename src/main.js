@@ -50,7 +50,7 @@ if (!gotLock) {
   }
   if (!gotLock) app.exit(0);
 }
-app.on('second-instance', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+app.on('second-instance', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } else { app.relaunch(); app.exit(0); } });
 
 function defaults() {
   return {
@@ -1217,4 +1217,7 @@ app.whenReady().then(async () => {
 });
 
 app.on('window-all-closed', () => app.quit());
+// Closing the main window closes Aero Launcher completely. Hidden helper windows (the YouTube soundtrack player,
+// achievement pop-ups) used to keep it running invisibly, still saving old settings over new ones.
+app.on('browser-window-created', (_e, w) => { setImmediate(() => { if (w === win) w.on('closed', () => { try { BrowserWindow.getAllWindows().forEach((x) => { try { x.destroy(); } catch {} }); } catch {} app.quit(); setTimeout(() => app.exit(0), 4000); }); }); });
 app.on('will-quit', () => { try { ytm && !ytm.isDestroyed() && ytm.destroy(); } catch {} try { padcombo.stop(); } catch {} try { dlWatch && dlWatch.close(); } catch {} try { spProc && spProc.kill(); } catch {} try { remote.stop(); } catch {} });
