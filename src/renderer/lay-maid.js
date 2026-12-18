@@ -39,14 +39,13 @@ LAYOUTS.maid = {
     const games = f.kind === 'f' ? f.games : [];
     if (row.dataset.k !== f.key + games.length) {
       row.dataset.k = f.key + games.length;
-      row.innerHTML = games.map((g, i) => `<div class="md-g" data-i="${i}" style="--r:${((i * 37) % 9) - 4}deg">${covHTML(g)}${g.fav ? '<em>♥</em>' : ''}</div>`).join('');
+      layRowHTML(row, games.map((g, i) => `<div class="md-g" data-i="${i}" style="--r:${((i * 37) % 9) - 4}deg">${covHTML(g)}${g.fav ? '<em>♥</em>' : ''}</div>`).join(''));
       covHydrate(row);
       row.querySelectorAll('.md-g').forEach((e) => (e.onclick = () => { const i = +e.dataset.i; if (st.zone === 'games' && (st.sels[f.key] || 0) === i) layAct(L.focus); else { st.zone = 'games'; st.sels[f.key] = i; sndPlay('move'); this.sel(); } }));
     }
     const i = Math.min(st.sels[f.key] || 0, Math.max(0, games.length - 1)); st.sels[f.key] = i;
     row.querySelectorAll('.md-g').forEach((e, k) => e.classList.toggle('sel', st.zone === 'games' && k === i));
-    const s = row.children[i];
-    if (s) { const fresh = !row._shown; row._shown = 1; row.scrollTo({ left: Math.max(0, s.offsetLeft - row.clientWidth / 2 + s.offsetWidth / 2), behavior: fresh ? 'instant' : 'smooth' }); }
+    layRowTo(row, i);
   },
   sel() {
     const st = this.st; const root = $('#lay'); const f = this.cur(); if (!f) return;

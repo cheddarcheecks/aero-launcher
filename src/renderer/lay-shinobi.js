@@ -42,7 +42,7 @@ LAYOUTS.shinobi = {
     t.style.fontSize = (f.name.length > 11 ? Math.max(70, 150 - (f.name.length - 11) * 9) : 150) + 'px';
     root.querySelector('.shi-n').textContent = f.act ? '' : `${f.games.length} game${f.games.length === 1 ? '' : 's'} ready!`;
     const row = root.querySelector('.shi-row');
-    row.innerHTML = f.games.map((g, i) => `<div class="shi-g" data-i="${i}">${covHTML(g)}</div>`).join('');
+    layRowHTML(row, f.games.map((g, i) => `<div class="shi-g" data-i="${i}">${covHTML(g)}</div>`).join(''));
     covHydrate(row);
     row.querySelectorAll('.shi-g').forEach((e) => (e.onclick = () => { const i = +e.dataset.i; if ((st.sels[f.key] || 0) === i) layAct(L.focus); else { st.sels[f.key] = i; sndPlay('move'); this.sel(); } }));
     this.sel();
@@ -52,7 +52,7 @@ LAYOUTS.shinobi = {
     const i = Math.min(st.sels[f.key] || 0, Math.max(0, n - 1)); st.sels[f.key] = i;
     const row = root.querySelector('.shi-row');
     row.querySelectorAll('.shi-g').forEach((e, k) => e.classList.toggle('sel', k === i));
-    const s = row.children[i]; if (s) { const fresh = !row._shown; row._shown = 1; row.scrollTo({ left: Math.max(0, s.offsetLeft - row.clientWidth / 2 + s.offsetWidth / 2), behavior: fresh ? 'instant' : 'smooth' }); }
+    layRowTo(row, i);
     const g = f.games[i];
     const port = root.querySelector('.shi-port');
     port.innerHTML = g ? `<div class="shi-pc">${covHTML(g)}</div>` : f.act ? `<div class="shi-pa">${ico(actItem(f.act).icon)}</div>` : '';

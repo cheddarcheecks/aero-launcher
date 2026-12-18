@@ -86,6 +86,21 @@ function covFill(el) {
   };
   if (coverCache.has(id)) put(coverCache.get(id)); else { getCover(id); onCover(id, put); }
 }
+/* Game rows (Club, Dragon Café, Shinobi): the games sit on a track that slides with a transform instead of a
+   scrolling box. Scrolling boxes inside the scaled home screen can be reset to the start, or drawn with cards
+   missing, on some laptops' graphics; a transform can't be. */
+function layRowHTML(row, html) { row.innerHTML = `<div class="ltrack">${html}</div>`; row._x = null; return row.firstElementChild; }
+function layRowTo(row, i) {
+  const tr = row && row.firstElementChild; if (!tr || !tr.classList.contains('ltrack')) return;
+  const s = tr.children[i]; if (!s) return;
+  const cs = getComputedStyle(row); const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
+  const view = row.clientWidth - pl - pr; const max = Math.max(0, tr.offsetWidth - view);
+  const x = Math.round(Math.max(0, Math.min(max, s.offsetLeft + s.offsetWidth / 2 - view / 2)));
+  row.scrollLeft = 0;
+  if (row._x == null) { tr.style.transition = 'none'; tr.style.transform = `translateX(${-x}px)`; void tr.offsetWidth; tr.style.transition = ''; }
+  else if (row._x !== x) tr.style.transform = `translateX(${-x}px)`;
+  row._x = x;
+}
 function covHydrate(root) {
   if (!layIO) layIO = new IntersectionObserver((ents) => { for (const e of ents) if (e.isIntersecting) { layIO.unobserve(e.target); covFill(e.target); } }, { rootMargin: '300px' });
   root.querySelectorAll('[data-cov]:not([data-done])').forEach((el) => layIO.observe(el));

@@ -800,6 +800,7 @@ function createWindow() {
       await wait(1500);
       let n = 0;
       for (const st of steps) {
+        if (st.size) { win.unmaximize(); win.setFullScreen(false); win.setContentSize(st.size[0], st.size[1]); await wait(400); }
         if (st.js) await win.webContents.executeJavaScript(st.js).catch((e) => console.log('JSERR', e.message));
         await wait(st.wait || 900);
         if (st.shot) { const img = await win.webContents.capturePage(); fs.writeFileSync(process.env.LAUNCHER_SHOT + '_' + (n++) + '.png', img.toPNG()); }
