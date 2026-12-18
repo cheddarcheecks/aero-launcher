@@ -7,7 +7,7 @@
 SND_PACKS.maid = { name: 'Café bell', move: [['triangle', 1568, 0.05, 0.05, 0, 1760]], tab: [['triangle', 1175, 0.07, 0.05]], open: [['triangle', 1318, 0.09, 0.05], ['triangle', 1976, 0.18, 0.04, 0.07]], back: [['triangle', 1318, 0.07, 0.05], ['triangle', 988, 0.12, 0.05, 0.07]], launch: [['triangle', 1568, 0.12, 0.05], ['triangle', 2093, 0.14, 0.05, 0.1], ['sine', 2637, 0.5, 0.04, 0.2]], error: [['triangle', 784, 0.12, 0.05]] };
 
 LAYOUTS.maid = {
-  name: 'Dragon Café', group: 'Aero originals', darkDefault: false, sound: 'maid',
+  name: 'Dragon Café', group: 'Anime', darkDefault: false, sound: 'maid',
   desc: 'A cosy maid-café look: a café menu of your boxes, a frilly shelf of games as photo cards and a speech bubble that takes your order. Great with your own background picture.',
   st: { zone: 'games', mi: 0, sels: {} },
   homeSel() { return 0; },

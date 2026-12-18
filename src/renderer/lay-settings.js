@@ -4,7 +4,7 @@
    ===================================================================== */
 let homeAdv = false;
 const SND_EVENTS = [['move', 'Moving'], ['open', 'Selecting'], ['back', 'Going back'], ['tab', 'Changing tab'], ['launch', 'Starting a game'], ['error', 'Can’t go further']];
-const LAY_ORDER = ['aero', 'ps5', 'ps4', 'ps3', 'switch', 'xone', 'x360', 'wii', 'shelf', 'wheel', 'minimal', 'grid', 'cinema'];
+const LAY_ORDER = ['aero', 'ps5', 'ps4', 'ps3', 'switch', 'xone', 'x360', 'wii', 'shelf', 'wheel', 'minimal', 'grid', 'cinema', 'club', 'maid', 'shinobi'];
 // little drawings of each layout for the picker (simple shapes, no logos)
 function layThumb(id) {
   const T = {
@@ -21,6 +21,9 @@ function layThumb(id) {
     minimal: '<div class="th mn"><i class="cov"></i></div>',
     grid: '<div class="th gr"><i class="side"></i><i class="grid"></i></div>',
     cinema: '<div class="th cn"><i class="ttl"></i><i class="row"></i></div>',
+    club: '<div class="th clt"><i class="side"></i><i class="row"></i><i class="box"></i></div>',
+    maid: '<div class="th mdt"><i class="card"></i><i class="bub"></i><i class="shelf"></i></div>',
+    shinobi: '<div class="th sht"><i class="moon"></i><i class="ttl"></i><i class="row"></i></div>',
   };
   return T[id] || T.aero;
 }
@@ -40,7 +43,7 @@ function homeTabHTML() {
   const id = curLayId(); const e = layEntry(id); const base = e.base; const def = LAYOUTS[base]; const o = (() => { const keep = L.id; L.id = id; const r = layOpts(); L.id = keep; return r; })();
   const dark = o.dark == null ? !!def.darkDefault : !!o.dark;
   const card = (lid, name, sub, extra = '') => `<button class="lp ${lid === id ? 'on' : ''}" data-lay="${lid}">${layThumb(LAYOUTS[lid] ? lid : (S.config.myLayouts || []).find((m) => m.id === lid)?.base)}<b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${extra}</button>`;
-  const groups = [['Aero', LAY_ORDER.filter((k) => LAYOUTS[k].group === 'Aero')], ['Console styles', LAY_ORDER.filter((k) => LAYOUTS[k].group === 'Consoles')], ['Aero originals', LAY_ORDER.filter((k) => LAYOUTS[k].group === 'Aero originals')]];
+  const groups = [['Aero', LAY_ORDER.filter((k) => LAYOUTS[k].group === 'Aero')], ['Console styles', LAY_ORDER.filter((k) => LAYOUTS[k].group === 'Consoles')], ['Aero originals', LAY_ORDER.filter((k) => LAYOUTS[k].group === 'Aero originals')], ['Anime styles', LAY_ORDER.filter((k) => LAYOUTS[k].group === 'Anime')]];
   let h = `<p class="muted" style="margin-top:0">Choose how your home screen looks. Every style has all of Aero Launcher's features, works fully with a controller, and changes straight away. Logos are always your Aero logo.</p>`;
   for (const [g, ids] of groups) h += `<div class="section-h">${g}</div><div class="lpick">${ids.map((k) => card(k, LAYOUTS[k].name)).join('')}</div>`;
   const mine = S.config.myLayouts || [];

@@ -6,7 +6,7 @@
 SND_PACKS.club = { name: 'Club', move: [['sine', 1175, 0.06, 0.045, 0, 1318]], tab: [['sine', 880, 0.08, 0.05, 0, 1046]], open: [['sine', 784, 0.08, 0.05], ['sine', 1175, 0.12, 0.05, 0.08]], back: [['sine', 1046, 0.08, 0.05], ['sine', 784, 0.12, 0.05, 0.08]], launch: [['sine', 659, 0.12, 0.05], ['sine', 880, 0.12, 0.05, 0.11], ['sine', 1318, 0.3, 0.05, 0.22]], error: [['sine', 587, 0.12, 0.05]] };
 
 LAYOUTS.club = {
-  name: 'Club', group: 'Aero originals', darkDefault: false, sound: 'club',
+  name: 'Club', group: 'Anime', darkDefault: false, sound: 'club',
   desc: 'A sweet visual-novel look: a pastel menu down the side, your games in a row and a story text box that types out what you\'re on. Great with your own background picture.',
   defaults: { typing: true },
   st: { zone: 'menu', mi: 0, sels: {} },

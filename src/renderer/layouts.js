@@ -273,7 +273,7 @@ function layApply(first) {
   layHints();
 }
 // a button guide along the bottom of every home screen style (Switch, PS3 and Xbox 360 draw their own, in their own look)
-const OWN_HINTS = ['switch', 'ps3', 'x360', 'club', 'maid'];
+const OWN_HINTS = ['switch', 'ps3', 'x360', 'club', 'maid', 'shinobi'];
 function layHints() {
   let el = $('#lhints'); if (!el) { el = document.createElement('div'); el.id = 'lhints'; document.body.appendChild(el); }
   const base = L.on && L.def ? layEntry(L.id).base : null;
@@ -358,11 +358,13 @@ function sndPlay(ev) {
   sndCount++;
   if (!S.config || S.config.sounds === false) return;
   const vol = (S.config.soundVolume ?? 0.8);
-  const file = (S.config.soundFiles || {})[ev];
+  // a home screen style can have its own sound files (set in its options); otherwise your own sounds, then the pack
+  const lsf = (L.on && layOpts().soundFiles) || {};
+  const file = lsf[ev] || (ev === 'edge' && lsf.error) || (S.config.soundFiles || {})[ev];
   try {
     sndCtx = sndCtx || new AudioContext();
     if (file) { sndFile(file, vol); return; }
-    if (!file && ev === 'edge') { const f2 = (S.config.soundFiles || {}).error; if (f2) { sndFile(f2, vol); return; } }
+    if (!file && ev === 'edge') { const f2 = lsf.error || (S.config.soundFiles || {}).error; if (f2) { sndFile(f2, vol); return; } }
     const pid = sndPackId(); if (!pid) return blip({ move: 700, tab: 600, open: 520, back: 420, launch: 880, error: 520, edge: 520 }[ev] || 700, ev === 'launch' ? .12 : .06, .05 * vol / 0.8, true);
     const pk = SND_PACKS[pid] || SND_PACKS.aero; if (!pk.move) return;
     const notes = ev === 'edge' || ev === 'error' ? sndEdge(pk) : pk[ev] || pk.move;
