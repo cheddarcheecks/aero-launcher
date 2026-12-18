@@ -1,8 +1,8 @@
 {
-  "version": "2.3.19",
-  "notes": "New: press the PS button (or Xbox / Home button) on your controller to jump back to the Aero home screen at any time, even in the middle of a game. Turn it on or off in Settings → General.",
+  "version": "2.3.20",
+  "notes": "New: press the PS button (or Xbox / Home button) to jump back to the Aero home screen at any time, even in a game (Settings → General). The Share / Select button now turns fullscreen on or off from anywhere in Aero Launcher, including menus, Settings and the on-screen keyboard.",
   "asar": "app.asar",
-  "sha256": "ea6e2c5c6a93206b5ceb6fe6ac8eba8c5d644696d562491b6ad29413e830c0d8",
+  "sha256": "abbd97d430a2ee9d318c6cefab28ec0fd8f44bb0894ae2a78c79f579ff51ebdc",
   "apk": "Aero-Launcher-for-Android.apk",
   "apkVersion": "1.6.1"
 }

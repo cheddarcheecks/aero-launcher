@@ -1850,7 +1850,7 @@ function drawTab() {
       <div class="section-h">Features <small>turn any of these off</small></div>
       <label class="toggle"><input type="checkbox" data-k="storeOn" ${draft.storeOn !== false ? 'checked' : ''}> Store (Steam, Epic, Microsoft Store and Game Pass)</label>
       <label class="toggle"><input type="checkbox" data-k="randomOn" ${draft.randomOn !== false ? 'checked' : ''}> Pick a game for me</label>
-      <div class="toggle">Pick-a-game button <select data-k="randomBtn">${[['', 'None (use the menu or R key)'], ['l3', 'Press the left stick (L3) — replaces pause music'], ['r3', 'Press the right stick (R3) — replaces next song'], ['view', 'Select / Share / View — replaces fullscreen'], ['y', 'Y / △ — replaces favourite']].map(([v, t]) => `<option value="${v}" ${(draft.randomBtn || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select> from <select data-k="randomFrom">${[['box', 'the box I’m in'], ['all', 'all my games'], ['unfinished', 'games I haven’t finished']].map(([v, t]) => `<option value="${v}" ${(draft.randomFrom || 'box') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="toggle">Pick-a-game button <select data-k="randomBtn">${[['', 'None (use the menu or R key)'], ['l3', 'Press the left stick (L3) — replaces pause music'], ['r3', 'Press the right stick (R3) — replaces next song'], ['y', 'Y / △ — replaces favourite']].map(([v, t]) => `<option value="${v}" ${(draft.randomBtn || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select> from <select data-k="randomFrom">${[['box', 'the box I’m in'], ['all', 'all my games'], ['unfinished', 'games I haven’t finished']].map(([v, t]) => `<option value="${v}" ${(draft.randomFrom || 'box') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <label class="toggle"><input type="checkbox" data-k="backlogOn" ${draft.backlogOn !== false ? 'checked' : ''}> Backlog (Playing, Finished, 100%…) on each game's info page and in the library</label>
       <label class="toggle"><input type="checkbox" data-k="hltbOn" ${draft.hltbOn !== false ? 'checked' : ''}> How long to beat, on each game's info page</label>
       <label class="toggle"><input type="checkbox" data-k="priceOn" ${draft.priceOn !== false ? 'checked' : ''}> Price check on PC games' info pages</label>
@@ -2074,6 +2074,7 @@ document.addEventListener('keydown', (e) => {
 const padPrev = {}; const padRepeat = {};
 let padStyle = null;
 function padPress(btn) {
+  if (btn === 'view') return window.api.win('full'); // Share / Select: fullscreen on or off, whatever is open (also from the phone remote)
   if (launchPending) { if (btn === 'b') launchPending(false); else if (btn === 'a') launchPending(true); return; }
   if (typeof L !== 'undefined' && L.bootSkip && L.bootSkip()) return;
   if (wakeUp()) return;
@@ -2082,8 +2083,6 @@ function padPress(btn) {
   if (pk) return pkPad(btn);
   if (lb) return lbPad(btn);
   if (!modalOpen && S.config.randomBtn && btn === S.config.randomBtn && S.config.randomOn !== false && !(typeof L !== 'undefined' && L.on)) return pickRandomGame();
-  if (btn === 'view' && !(S.config.randomBtn === 'view' && S.config.randomOn !== false && !modalOpen)) return window.api.win('full');
-  if (btn === 'view' && !modalOpen && typeof L !== 'undefined' && L.on) return layInput(btn);
   if (modalOpen) {
     if (btn === 'down') modalMove(1);
     else if (btn === 'up') modalMove(-1);
@@ -2127,6 +2126,14 @@ function pollPads() {
   const style = pads.length ? PADS[padModel(pads[0].id)].style : 'kb';
   const pid = pads.length ? pads[0].id : null;
   if (pid !== pollPads.last) { pollPads.last = pid; drawPad(pid); if (pid) watchBattery(); }
+  // Share / Select / View button: fullscreen on or off from anywhere in Aero Launcher (menus, Settings, keyboard, every home-screen style).
+  // It's read even when a menu or the YouTube player has the focus; the launcher only changes when it's the window in front, so games keep their own Share button.
+  if (pads.length) {
+    let shareNow = false;
+    for (const p of pads) { const raw = p.mapping !== 'standard' && /054c|dualsense|dualshock|^wireless controller/i.test(p.id) && !/xbox|045e/i.test(p.id); const sb = p.buttons[raw ? 9 : 8]; if (sb && sb.pressed && (p.mapping === 'standard' || raw)) shareNow = true; }
+    if (shareNow && !padPrev.share) window.api.win('full-front');
+    padPrev.share = shareNow;
+  }
   if (style !== padStyle) { padStyle = style; drawHints(); }
   if (pads.length && document.hasFocus() && !document.hidden) {
     // read every connected pad (Steam and DS4Windows can add a second, virtual one), and fix PlayStation pads
@@ -2154,6 +2161,7 @@ function pollPads() {
     padPrev.home = homeNow;
     const now = performance.now();
     for (const k in state) {
+      if (k === 'view') { padPrev[k] = state[k]; continue; } // handled above, so it works everywhere
       if (state[k] && !padPrev[k]) { padPress(k); padRepeat[k] = now + 380; }
       else if (state[k] && ['left', 'right', 'up', 'down', 'lb', 'rb'].includes(k) && now > padRepeat[k]) { padPress(k); padRepeat[k] = now + 110; }
       padPrev[k] = state[k];

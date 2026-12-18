@@ -1206,6 +1206,7 @@ app.whenReady().then(async () => {
     if (a === 'close') win.close();
     else if (a === 'min') win.minimize();
     else if (a === 'full') win.setFullScreen(!win.isFullScreen());
+    else if (a === 'full-front') { if (!win.isMinimized() && win.isVisible() && win.isFocused()) win.setFullScreen(!win.isFullScreen()); }
   });
 
   applyLoginItem();
